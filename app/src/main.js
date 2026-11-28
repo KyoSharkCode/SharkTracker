@@ -750,10 +750,13 @@ ipcMain.handle('perfil:cache', () => perfil.leerCache());
 
 // ── Meta (tier list de Supabase + ficha de cada campeón vía la Edge Function "meta") ──
 const meta = require('./meta');
+const { esAramCaos } = require('./aumentos');
 ipcMain.handle('meta:tier', () => meta.cargarTier());
 ipcMain.handle('meta:campeon', (_e, championId, posicion) => meta.cargarCampeon(championId, posicion));
 ipcMain.handle('meta:matchup', (_e, championId, posicion, rivalId) => meta.cargarMatchup(championId, posicion, rivalId).catch(() => ({ estado: 'error' })));
 ipcMain.handle('meta:plan', (_e, datos) => meta.pedirPlan(datos).catch(() => ({ estado: 'error' })));
+ipcMain.handle('meta:aumentos', (_e, championId) => meta.cargarAumentos(championId).catch(() => ({ estado: 'error' })));
+ipcMain.handle('meta:aumentosIA', () => pedirAumentosIA());
 ipcMain.handle('meta:adaptar', (_e, ficha, miCampeon, rivales) => meta.adaptarBuild(ficha, miCampeon, rivales).catch(() => null));
 
 // ── En Vivo (selección de campeones, vía la API local del cliente de LoL) ──
@@ -768,7 +771,7 @@ ipcMain.handle('envivo:hechizos', (_e, ids) => lcu.ponerHechizos(ids));
 // ── Partida en la ventana de la app (para un segundo monitor) ──
 // Lo de la pantalla de carga (aliados y rivales con rango) + tu build y la siguiente compra,
 // desde la carga hasta que termina la partida. Solo se avisa a la ventana si algo cambió.
-const PARTIDA_VACIA = { carga: null, build: null, misObjetos: [], siguiente: null };
+const PARTIDA_VACIA = { carga: null, build: null, aumentos: null, misObjetos: [], siguiente: null };
 let partidaApp = PARTIDA_VACIA;
 let firmaPartidaApp = '';
 function avisarPartidaApp(cambios) {
@@ -800,11 +803,14 @@ function jugadorPropio(datos) {
   return (datos?.allPlayers ?? []).find((p) => [p.riotId, p.summonerName, p.riotIdGameName].some((n) => n && nombres.includes(n))) ?? null;
 }
 function enviarBuild() {
-  overlayWindow?.webContents.send('overlay:build', { datos: buildPartida, visible: buildVisible });
-  avisarPartidaApp({ build: buildPartida });
+  overlayWindow?.webContents.send('overlay:build', { datos: buildPartida, visible: buildVisible, aumentos: aumentosPartida });
+  avisarPartidaApp({ build: buildPartida, aumentos: aumentosPartida });
 }
 function reiniciarBuild() {
   buildPartida = null;
+  aumentosPartida = null;
+  aumentosPedido = null;
+  aumentosTanda++;
   buildOrden = [];
   ordenHabilidades = null;
   buildVisible = false;
@@ -815,6 +821,48 @@ function alternarBuild() {
   buildVisible = !buildVisible;
   enviarBuild();
 }
+// ── Aumentos de ARAM Caos (modo KIWI) ──
+// La API local no dice qué aumentos te ofrecen ni cuáles llevas: se enseñan los más elegidos con
+// tu campeón, por rareza (panel de Ctrl + X y En Vivo). Con sesión, cuenta vinculada y el plan
+// automático encendido, la IA marca una vez por partida los que encajan con los dos equipos.
+let aumentosPartida = null;   // { estado, campeon, lista, ia, iaEstado } → overlay y En Vivo
+let aumentosPedido = null;    // lo que hace falta para pedirle a la IA (campeón y equipos)
+let aumentosTanda = 0;        // cambia en cada partida: lo que llegue de la anterior se descarta
+async function prepararAumentos(miCampeon, nombre, aliados, rivales, intento = 1) {
+  const tanda = aumentosTanda;
+  const fijar = (d) => { if (tanda !== aumentosTanda) return; aumentosPartida = d; enviarBuild(); };
+  try {
+    const r = await meta.cargarAumentos(miCampeon).catch(() => ({ estado: 'error' }));
+    if (tanda !== aumentosTanda) return;
+    if (r.estado !== 'ok') {
+      // Fallo pasajero (sin red, OP.GG caído): dos reintentos, cada 20 s.
+      if (['error', 'opgg_caido'].includes(r.estado) && intento < 3) {
+        setTimeout(() => { if (tanda === aumentosTanda) prepararAumentos(miCampeon, nombre, aliados, rivales, intento + 1); }, 20000);
+        return fijar({ estado: 'cargando', campeon: nombre });
+      }
+      return fijar({ estado: r.estado, campeon: nombre });
+    }
+    aumentosPedido = { championId: miCampeon, campeon: nombre, aliados, rivales, lista: r.lista };
+    fijar({ estado: 'ok', campeon: nombre, lista: r.lista, ia: null, iaEstado: null });
+    // Si la lista llegó, hay sesión y cuenta vinculada (la función `meta` lo exige): la IA puede usarse.
+    if (ajustesApp.leer().plan?.solo !== false) pedirAumentosIA();
+  } catch (e) {
+    console.error('[aumentos]', e);
+    fijar({ estado: 'error', campeon: nombre });
+  }
+}
+// Una consulta a la IA por partida (o las que pidas con el botón de En Vivo, de una en una).
+async function pedirAumentosIA() {
+  const tanda = aumentosTanda;
+  const pedido = aumentosPedido;
+  if (!pedido || aumentosPartida?.estado !== 'ok' || aumentosPartida.iaEstado === 'cargando') return aumentosPartida;
+  const fijar = (cambios) => { if (tanda !== aumentosTanda) return; aumentosPartida = { ...aumentosPartida, ...cambios }; enviarBuild(); };
+  fijar({ iaEstado: 'cargando' });
+  const r = await meta.pedirAumentosIA(pedido).catch((e) => { console.error('[aumentos · IA]', e); return { estado: 'error' }; });
+  fijar(r.estado === 'ok' ? { ia: r.ia, iaEstado: 'ok' } : { iaEstado: r.estado });
+  return aumentosPartida;
+}
+
 async function prepararBuild(datos, yo) {
   buildPreparando = true;
   buildIntento = Date.now();
@@ -832,6 +880,13 @@ async function prepararBuild(datos, yo) {
     const rol = mapa === 12 ? 'aram' : (POS_PARTIDA[yo.position] ?? rolSeleccion ?? (await meta.rolDeCampeon(miCampeon)));
     if (!rol) return fijar({ estado: 'error' });
     const rivales = (datos.allPlayers ?? []).filter((p) => p.team !== yo.team).map(idDe).filter(Boolean);
+    // ARAM Caos: los aumentos van aparte de la build (si la build falla y se reintenta, no se repiten).
+    if (esAramCaos(datos.gameData) && !aumentosPartida && !aumentosPedido) {
+      const nombreDe = (id) => cat.campeones[id]?.nombre ?? '';
+      const aliados = (datos.allPlayers ?? []).filter((p) => p.team === yo.team && p !== yo).map(idDe).filter(Boolean);
+      aumentosPartida = { estado: 'cargando', campeon: nombreDe(miCampeon) };
+      prepararAumentos(miCampeon, nombreDe(miCampeon), aliados.map(nombreDe).filter(Boolean), rivales.map(nombreDe).filter(Boolean));
+    }
     const ficha = await meta.cargarCampeon(miCampeon, rol);
     if (ficha?.estado === 'sin_sesion') return fijar({ estado: 'sin_sesion' });
     if (ficha?.estado !== 'ok') return fijar({ estado: 'error' });

@@ -10,6 +10,7 @@ const https = require('https');
 const auth = require('./auth');
 const { adaptar } = require('./build-adaptada');
 const { armarPedido, validarPlan } = require('./plan');
+const aumentos = require('./aumentos');
 
 const DD = 'https://ddragon.leagueoflegends.com/cdn';
 // players.primary_role (web) → posición de OP.GG.
@@ -168,6 +169,31 @@ async function pedirPlan(datos) {
   return { estado: 'ok', plan, paginas: armado.paginas, uso: data.uso ?? null, estilo: data.estilo ?? null, gasto: data.gasto ?? null };
 }
 
+// Aumentos de ARAM Caos más elegidos con un campeón (función `meta`, posicion 'aumentos'):
+// llegan ordenados por popularidad y sin ninguna cifra. Devuelve { estado, lista }.
+async function cargarAumentos(championId) {
+  const r = await cargarCampeon(championId, 'aumentos');
+  if (r?.estado !== 'ok') return { estado: r?.estado ?? 'error' };
+  const lista = aumentos.limpiar(r.datos);
+  return lista.length ? { estado: 'ok', lista } : { estado: 'sin_datos' };
+}
+
+// La IA marca, entre esos aumentos, los que mejor encajan con los dos equipos de la partida.
+// Las opciones las lee la Edge Function de la base (no se mandan desde aquí) y la respuesta se
+// valida contra la lista. datos: { championId, campeon, aliados: [nombres], rivales: [nombres], lista }.
+async function pedirAumentosIA(datos) {
+  const cliente = auth.client();
+  const { data: { session } } = await cliente.auth.getSession();
+  if (!session) return { estado: 'sin_sesion' };
+  const { data, error } = await cliente.functions.invoke('plan-partida', {
+    body: { accion: 'aumentos', champion_id: datos.championId, campeon: datos.campeon, aliados: datos.aliados ?? [], rivales: datos.rivales ?? [] },
+  });
+  if (error) return { estado: 'error' };
+  if (data?.estado !== 'ok') return { estado: data?.estado ?? 'error' };
+  const ia = aumentos.validarIA(data.aumentos, datos.lista ?? []);
+  return ia ? { estado: 'ok', ia, uso: data.uso ?? null } : { estado: 'sin_plan' };
+}
+
 // Amigos de SharkTracker (para En Vivo): Riot ID + rango de SoloQ, de la base (0 peticiones a Riot).
 async function cargarAmigos() {
   const cliente = auth.client();
@@ -195,4 +221,4 @@ async function rolDeCampeon(championId) {
   return data?.posicion ?? null;
 }
 
-module.exports = { cargarTier, cargarCampeon, cargarMatchup, cargarAmigos, cargarCatalogos, adaptarBuild, rolDeCampeon, pedirPlan };
+module.exports = { cargarTier, cargarCampeon, cargarMatchup, cargarAmigos, cargarCatalogos, adaptarBuild, rolDeCampeon, pedirPlan, cargarAumentos, pedirAumentosIA };

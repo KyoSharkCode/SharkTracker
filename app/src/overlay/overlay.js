@@ -328,6 +328,7 @@ function pintarBuild() {
   const partes = [cab];
   if (!d || d.estado !== 'ok') {
     partes.push(el('div', 'carga-aviso', d ? AVISO_BUILD[d.estado] ?? AVISO_BUILD.error : 'Preparando tu build…'));
+    partes.push(...seccionAumentos());
     nodo.replaceChildren(...partes);
     return;
   }
@@ -361,11 +362,39 @@ function pintarBuild() {
     }
     partes.push(lista);
   }
+  partes.push(...seccionAumentos());
   nodo.replaceChildren(...partes);
+}
+// ARAM Caos: los aumentos más elegidos con tu campeón, una columna por rareza (en la partida te
+// ofrecen tres de la misma). Solo nombres, en orden de popularidad y sin cifras; ★ = los que la
+// IA marcó para esta partida. La app no ve cuáles te ofrecen: es una lista para consultar.
+const RAREZAS_AUMENTO = [['plata', 'Plata'], ['oro', 'Oro'], ['prismatico', 'Prismático']];
+const AUMENTOS_POR_COLUMNA = 6;
+function seccionAumentos() {
+  const a = build.aumentos;
+  if (a?.estado !== 'ok' || !a.lista?.length) return [];
+  const marcados = new Set((a.ia?.destacados ?? []).map((x) => x.id));
+  const caja = el('div', 'aum');
+  caja.append(el('div', 'aum-titulo', 'Aumentos más elegidos'));
+  if (a.ia?.busca) caja.append(el('div', 'aum-busca', a.ia.busca));
+  else if (a.iaEstado === 'cargando') caja.append(el('div', 'aum-busca tenue', 'La IA está mirando los dos equipos…'));
+  const cols = el('div', 'aum-cols');
+  for (const [clave, titulo] of RAREZAS_AUMENTO) {
+    // Los marcados por la IA van siempre, aunque no estén entre los primeros.
+    const todos = a.lista.filter((x) => x.rareza === clave);
+    const lista = todos.filter((x, i) => i < AUMENTOS_POR_COLUMNA || marcados.has(x.id)).slice(0, AUMENTOS_POR_COLUMNA + 2);
+    if (!lista.length) continue;
+    const col = el('div', `aum-col aum-${clave}`);
+    col.append(el('div', 'aum-rareza', titulo));
+    for (const x of lista) col.append(el('div', `aum-nombre${marcados.has(x.id) ? ' marcado' : ''}`, marcados.has(x.id) ? `★ ${x.nombre}` : x.nombre));
+    cols.append(col);
+  }
+  caja.append(cols);
+  return [caja];
 }
 function pintarPista() {
   const nodo = $('build-pista');
-  nodo.replaceChildren(el('span', 'carga-marca', 'SHARKTRACKER'), el('span', 'carga-atajo', 'Ctrl + X: tu build'));
+  nodo.replaceChildren(el('span', 'carga-marca', 'SHARKTRACKER'), el('span', 'carga-atajo', build.aumentos?.estado === 'ok' ? 'Ctrl + X: build y aumentos' : 'Ctrl + X: tu build'));
 }
 window.overlay.onBuild?.((nuevo) => {
   const antes = build.datos?.estado;

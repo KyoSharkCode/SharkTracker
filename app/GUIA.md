@@ -28,6 +28,11 @@ los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
 
 - **ARAM y ARAM Caos**: En Vivo te muestra la build de ARAM del campeón que te tocó (y las runas, salvo en ARAM
   Caos, que no lleva). En partida también tienes tu build con Ctrl + X y la siguiente compra.
+- **Aumentos de ARAM Caos**: En Vivo y el panel de Ctrl + X muestran los aumentos que más se eligen con tu
+  campeón, en tres columnas (Plata, Oro y Prismático). El juego te ofrece tres de la misma rareza: búscalos en
+  su columna. La app no puede ver cuáles te salieron, así que es una lista para consultar. Con sesión iniciada,
+  al empezar la partida una IA marca con ★ los que mejor encajan con los dos equipos y te dice qué tipo buscar.
+  No verás porcentajes de victoria de aumentos: Riot no lo permite.
 - **Plan de partida (IA)**: al fijar tu campeón, la tarjeta "Plan de partida" tiene el botón "Generar plan":
   una IA cruza las dos composiciones con tus números de los últimos 30 días y te dice cómo jugar la línea,
   cómo gana tu equipo y qué evitar, y elige runas, botas y objetos entre los de OP.GG, con su motivo. Tú decides

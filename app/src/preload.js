@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('sharkTracker', {
     tier: () => ipcRenderer.invoke('meta:tier'),
     campeon: (championId, posicion) => ipcRenderer.invoke('meta:campeon', championId, posicion),
     plan: (datos) => ipcRenderer.invoke('meta:plan', datos), // plan de partida con IA (En Vivo)
+    aumentos: (championId) => ipcRenderer.invoke('meta:aumentos', championId), // ARAM Caos: los más elegidos con el campeón
+    aumentosIA: () => ipcRenderer.invoke('meta:aumentosIA'), // pide a la IA los de esta partida (en partida)
     adaptar: (ficha, miCampeon, rivales) => ipcRenderer.invoke('meta:adaptar', ficha, miCampeon, rivales),
     matchup: (championId, posicion, rivalId) => ipcRenderer.invoke('meta:matchup', championId, posicion, rivalId),
   },
