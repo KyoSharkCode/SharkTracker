@@ -81,7 +81,7 @@ los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
 - **Clips, limpiar**: "Borrar no favoritos" (arriba, en Clips) borra de una vez todo lo que no marcaste con ★, de
   todas tus partidas o solo de la que tengas abierta. Te pide confirmar y manda los clips a la papelera.
 - **Clips, el reproductor**: debajo del video tienes clip anterior y siguiente, el botón **Favorito**, el volumen
-  y la velocidad (0,5× y 0,25× para ver una jugada despacio). La marca dorada de la barra es el momento de la
+  y la velocidad (un menú para ir más lento, hasta 0,25×, o más rápido, hasta 4×). La marca dorada de la barra es el momento de la
   jugada. Con el teclado: Espacio, ← →, Mayús + ← → para cambiar de clip, F favorito y M silenciar.
 
 ## Si algo falla

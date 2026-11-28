@@ -91,14 +91,21 @@ function armarPedido(datos, cat) {
   return { pedido, paginas: paginas.slice(0, 4) };
 }
 
-const frase = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+// Texto limpio y, si se pasa del largo, cortado en el final de una frase (no a media palabra).
+function frase(v, max) {
+  const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max);
+  const fin = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('; '), corte.lastIndexOf(': '));
+  return fin > max * 0.4 ? corte.slice(0, fin + 1).trim() : `${corte.slice(0, corte.lastIndexOf(' ')).trim()}…`;
+}
 
 // Lo que respondió la IA, contra las opciones que se le dieron. Devuelve el plan limpio
 // o null si no trae las tres líneas del plan. Lo que no esté en las opciones se descarta.
 function validarPlan(r, pedido) {
-  const linea = frase(r?.linea, 260);
-  const composicion = frase(r?.composicion, 260);
-  const evita = frase(r?.evita, 260);
+  const linea = frase(r?.linea, 460);
+  const composicion = frase(r?.composicion, 460);
+  const evita = frase(r?.evita, 460);
   if (!linea || !composicion || !evita) return null;
   const opcion = Number(r?.runas?.opcion);
   const pagina = pedido.runas.find((p) => p.opcion === opcion) ?? null;
@@ -108,14 +115,14 @@ function validarPlan(r, pedido) {
     const x = pedido.situacionales.find((s) => s.id === Number(o?.id));
     if (!x || vistos.has(x.id)) return null;
     vistos.add(x.id);
-    return { id: x.id, nombre: x.nombre, motivo: frase(o?.motivo, 180) };
+    return { id: x.id, nombre: x.nombre, motivo: frase(o?.motivo, 260) };
   }).filter(Boolean).slice(0, 3);
   return {
     linea, composicion, evita,
-    runas: pagina ? { opcion: pagina.opcion, clave: pagina.clave, motivo: frase(r?.runas?.motivo, 180) } : null,
-    botas: bota ? { id: bota.id, nombre: bota.nombre, motivo: frase(r?.botas?.motivo, 180) } : null,
+    runas: pagina ? { opcion: pagina.opcion, clave: pagina.clave, motivo: frase(r?.runas?.motivo, 260) } : null,
+    botas: bota ? { id: bota.id, nombre: bota.nombre, motivo: frase(r?.botas?.motivo, 260) } : null,
     objetos,
-    alternativa: frase(r?.alternativa, 220),
+    alternativa: frase(r?.alternativa, 300),
   };
 }
 

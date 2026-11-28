@@ -9,7 +9,7 @@
 //   rep.soltar()  → al quitarlo de la página (deja de escuchar el teclado)
 //
 // Controles: anterior · reproducir/pausa · siguiente · tiempo · favorito · volumen ·
-// velocidad (para ver una jugada despacio) · pantalla completa. La barra de avance marca
+// velocidad (un menú: más lento para ver una jugada despacio, o más rápido) · pantalla completa. La barra de avance marca
 // el momento de la jugada. Teclado (con la sección de Clips a la vista y sin estar
 // escribiendo): Espacio o K, ← → (5 s), Mayús + ← → (clip anterior / siguiente), F, M.
 // Los atajos no animan nada: responden al instante.
@@ -24,7 +24,9 @@
     completa: 'M5 5h5v1.800H6.800V10H5zM14 5h5v5h-1.800V6.800H14zM5 14h1.800v3.200H10V19H5zM17.200 14H19v5h-5v-1.800h3.200z',
     estrella: 'M12 3.200l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.600l-5.200 2.800 1-5.900L3.500 9.400l5.900-.800z',
   };
-  const VELOCIDADES = [1, 0.5, 0.25];
+  // De más rápido a más lento, como se ven en el menú: lo mismo hacia los dos lados de 1×.
+  const VELOCIDADES = [4, 2, 1, 0.5, 0.25];
+  const textoVel = (v) => `${String(v).replace('.', ',')}×`;
   const SALTO = 5;          // segundos de ← →
   const ESCONDER_MS = 2400; // sin mover el ratón mientras reproduce, la barra se va
 
@@ -92,12 +94,29 @@
     volumen.setAttribute('aria-label', 'Volumen');
     const velocidad = el('button', 'rep-btn rep-vel', '1×');
     velocidad.type = 'button';
-    velocidad.title = 'Velocidad: para ver la jugada despacio';
-    velocidad.setAttribute('aria-label', 'Velocidad de reproducción');
+    velocidad.title = 'Velocidad del clip';
+    velocidad.setAttribute('aria-label', 'Velocidad del clip');
+    velocidad.setAttribute('aria-haspopup', 'menu');
+    velocidad.setAttribute('aria-expanded', 'false');
+    // Menú de velocidad: sale encima del botón, con las opciones más lentas y más rápidas.
+    const menuVel = el('div', 'rep-menu');
+    menuVel.setAttribute('role', 'menu');
+    menuVel.setAttribute('aria-label', 'Velocidad del clip');
+    menuVel.hidden = true;
+    for (const v of VELOCIDADES) {
+      const op = el('button', 'rep-menu-op');
+      op.type = 'button';
+      op.setAttribute('role', 'menuitemradio');
+      op.dataset.vel = String(v);
+      op.append(el('span', null, textoVel(v)), el('span', 'rep-menu-nota', v === 1 ? 'Normal' : v < 1 ? 'Más lento' : 'Más rápido'));
+      menuVel.append(op);
+    }
+    const cajaVel = el('div', 'rep-vel-caja');
+    cajaVel.append(velocidad, menuVel);
     const completa = boton('completa', 'Pantalla completa (doble clic)');
 
     const fila = el('div', 'rep-fila');
-    fila.append(anterior, play, siguiente, tiempo, el('span', 'rep-hueco'), favorito, mudo, volumen, velocidad, completa);
+    fila.append(anterior, play, siguiente, tiempo, el('span', 'rep-hueco'), favorito, mudo, volumen, cajaVel, completa);
     const barra = el('div', 'rep-barra');
     barra.append(linea, fila);
     raiz.append(video, centro, barra);
@@ -164,10 +183,48 @@
     video.addEventListener('volumechange', () => { recordar('clips.volumen', video.volume); recordar('clips.mudo', video.muted ? 1 : 0); pintarSonido(); });
     pintarSonido();
 
-    // ── Velocidad: 1× → 0,5× → 0,25× (cada clip nuevo vuelve a 1×) ──
-    const ponerVelocidad = (v) => { video.playbackRate = v; velocidad.textContent = `${String(v).replace('.', ',')}×`; velocidad.classList.toggle('lento', v !== 1); };
-    velocidad.addEventListener('click', () => ponerVelocidad(VELOCIDADES[(VELOCIDADES.indexOf(video.playbackRate) + 1) % VELOCIDADES.length]));
-    video.addEventListener('loadstart', () => ponerVelocidad(1));
+    // ── Velocidad: un menú con 4× · 2× · 1× · 0,5× · 0,25× (cada clip nuevo vuelve a 1×) ──
+    const ponerVelocidad = (v) => {
+      video.playbackRate = v;
+      velocidad.textContent = textoVel(v);
+      velocidad.classList.toggle('cambiada', v !== 1);
+      for (const op of menuVel.children) op.setAttribute('aria-checked', String(Number(op.dataset.vel) === v));
+    };
+    const menuAbierto = () => !menuVel.hidden;
+    function cerrarMenu(devolverFoco = false) {
+      if (!menuAbierto()) return;
+      menuVel.hidden = true;
+      velocidad.setAttribute('aria-expanded', 'false');
+      if (devolverFoco) velocidad.focus();
+    }
+    function abrirMenu(conTeclado = false) {
+      menuVel.hidden = false;
+      velocidad.setAttribute('aria-expanded', 'true');
+      mostrarBarra();
+      // Con el teclado, el foco va a la velocidad actual para moverse con ↑ ↓.
+      if (conTeclado) (menuVel.querySelector('[aria-checked="true"]') ?? menuVel.firstElementChild).focus();
+    }
+    velocidad.addEventListener('click', (e) => { if (menuAbierto()) cerrarMenu(); else abrirMenu(e.detail === 0); });
+    menuVel.addEventListener('click', (e) => {
+      const op = e.target instanceof Element ? e.target.closest('.rep-menu-op') : null;
+      if (!op) return;
+      ponerVelocidad(Number(op.dataset.vel));
+      cerrarMenu(e.detail === 0);
+    });
+    menuVel.addEventListener('keydown', (e) => {
+      const ops = [...menuVel.children];
+      const i = ops.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        ops[(i + (e.key === 'ArrowDown' ? 1 : -1) + ops.length) % ops.length].focus();
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.key === 'Escape') { cerrarMenu(true); e.preventDefault(); e.stopPropagation(); }
+    });
+    // Clic fuera del menú: se cierra.
+    const fuera = (e) => { if (menuAbierto() && !cajaVel.contains(e.target)) cerrarMenu(); };
+    document.addEventListener('pointerdown', fuera);
+    video.addEventListener('loadstart', () => { ponerVelocidad(1); cerrarMenu(); });
+    ponerVelocidad(1);
 
     // ── Pantalla completa (del reproductor entero, para que los controles sigan ahí) ──
     const alternarCompleta = () => { if (document.fullscreenElement === raiz) document.exitFullscreen(); else raiz.requestFullscreen?.().catch(() => {}); };
@@ -185,7 +242,7 @@
     function programarOcultar() {
       mostrarBarra();
       if (video.paused) return;
-      temporizador = setTimeout(() => { if (!video.paused && !barra.matches(':hover') && !barra.contains(document.activeElement)) raiz.classList.add('quieto'); }, ESCONDER_MS);
+      temporizador = setTimeout(() => { if (!video.paused && !menuAbierto() && !barra.matches(':hover') && !barra.contains(document.activeElement)) raiz.classList.add('quieto'); }, ESCONDER_MS);
     }
     raiz.addEventListener('pointermove', programarOcultar);
     raiz.addEventListener('pointerleave', () => { if (!video.paused) programarOcultar(); });
@@ -201,6 +258,7 @@
       if (escribiendo) return;
       const enBoton = t instanceof HTMLElement && t.tagName === 'BUTTON';
       const k = e.key.toLowerCase();
+      if (k === 'escape' && menuAbierto()) { cerrarMenu(true); e.preventDefault(); return; }
       if ((k === ' ' && !enBoton) || k === 'k') alternar();
       else if (k === 'arrowleft') { if (e.shiftKey) alAnterior(); else saltar(-SALTO); }
       else if (k === 'arrowright') { if (e.shiftKey) alSiguiente(); else saltar(SALTO); }
@@ -225,6 +283,7 @@
     }
     function soltar() {
       document.removeEventListener('keydown', tecla);
+      document.removeEventListener('pointerdown', fuera);
       clearTimeout(temporizador);
       if (document.fullscreenElement === raiz) document.exitFullscreen().catch(() => {});
     }

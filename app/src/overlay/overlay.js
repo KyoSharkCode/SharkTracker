@@ -518,6 +518,26 @@ window.overlay.onClip?.(pintarClip);
 // d: { titulo, texto, pie, campeon: { nombre, clave }, segundos }. Entra desde la
 // izquierda, se queda `segundos` y se va. `fijo` (editor): no se va sola.
 let consejoTimer = null;
+// Aviso sonoro del consejo: dos notas suaves hechas aquí mismo (sin archivos de sonido).
+let audio = null;
+function sonarConsejo() {
+  try {
+    audio ??= new AudioContext();
+    const t = audio.currentTime;
+    for (const [hz, cuando] of [[659.25, 0], [987.77, 0.1]]) {
+      const osc = audio.createOscillator();
+      const gan = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      gan.gain.setValueAtTime(0.0001, t + cuando);
+      gan.gain.linearRampToValueAtTime(0.14, t + cuando + 0.015);
+      gan.gain.exponentialRampToValueAtTime(0.0001, t + cuando + 0.5);
+      osc.connect(gan).connect(audio.destination);
+      osc.start(t + cuando);
+      osc.stop(t + cuando + 0.55);
+    }
+  } catch { /* sin audio: el consejo se ve igual */ }
+}
 function pintarConsejo(d) {
   const nodo = $('consejo');
   clearTimeout(consejoTimer);
@@ -531,6 +551,11 @@ function pintarConsejo(d) {
   nodo.classList.toggle('sin-cara', !cara);
   nodo.replaceChildren(...[cara, el('div', 'consejo-titulo', d.titulo ?? 'Consejo'), el('div', 'consejo-texto', d.texto), d.pie ? el('div', 'consejo-pie', d.pie) : null].filter(Boolean));
   mostrar(nodo, true, true);
+  // Destello al entrar (una vez) para que se note, y el sonido si está encendido.
+  nodo.classList.remove('destello');
+  void nodo.offsetWidth;
+  nodo.classList.add('destello');
+  if (!d.fijo && ver('consejosSonido')) sonarConsejo();
   if (!d.fijo) consejoTimer = setTimeout(() => mostrar(nodo, false), Math.min(20, Math.max(4, Number(d.segundos) || 11)) * 1000);
 }
 window.overlay.onConsejo?.(pintarConsejo);

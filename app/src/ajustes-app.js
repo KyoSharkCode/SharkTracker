@@ -42,8 +42,9 @@ function fabrica() {
       alIniciar: false,     // abrir SharkTracker al iniciar Windows
     },
     avisos: Object.fromEntries(AVISOS.map((a) => [a, true])),
-    // Plan de partida con IA (En Vivo): generarlo solo al fijar campeón, sin pulsar el botón.
-    plan: { auto: false },
+    // Plan de partida con IA (En Vivo): se genera solo al fijar campeón (pedido de Kyo, v1.0.4).
+    // Apagado: hay que pulsar "Generar plan". (La clave vieja `auto`, apagada de fábrica, ya no se lee.)
+    plan: { solo: true },
     clips: {
       activo: false,         // grabar el búfer durante la partida (Ctrl + F8 guarda)
       calidad: 'alta',       // alta = 60 fps · ligera = 30 fps y menos peso
@@ -81,7 +82,7 @@ function normalizar(datos) {
   for (const a of AVISOS) {
     if (typeof datos?.avisos?.[a] === 'boolean') base.avisos[a] = datos.avisos[a];
   }
-  if (typeof datos?.plan?.auto === 'boolean') base.plan.auto = datos.plan.auto;
+  if (typeof datos?.plan?.solo === 'boolean') base.plan.solo = datos.plan.solo;
   const c = datos?.clips ?? {};
   if (typeof c.activo === 'boolean') base.clips.activo = c.activo;
   if (CALIDADES.includes(c.calidad)) base.clips.calidad = c.calidad;

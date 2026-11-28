@@ -38,3 +38,11 @@ test('dos puntos sin gastar', () => {
 test('sin orden no hay sugerencia', () => {
   assert.equal(siguienteHabilidad(jugador(2), []), null);
 });
+
+test('orden de 15 niveles (OP.GG): a nivel 16 toca la R, y después la básica que falta', () => {
+  // Lee Sin jungla: E Q W Q Q R Q W Q W R W W E E. A nivel 15: Q5 W5 E3 R2.
+  const quince = ['E', 'Q', 'W', 'Q', 'Q', 'R', 'Q', 'W', 'Q', 'W', 'R', 'W', 'W', 'E', 'E'];
+  assert.equal(siguienteHabilidad(jugador(16, 5, 5, 3, 2), quince).tecla, 'R');
+  assert.equal(siguienteHabilidad(jugador(17, 5, 5, 3, 3), quince).tecla, 'E');
+  assert.equal(siguienteHabilidad(jugador(18, 5, 5, 4, 3), quince).tecla, 'E');
+});

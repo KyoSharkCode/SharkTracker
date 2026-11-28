@@ -658,6 +658,30 @@ Decisiones de Alex (oct 2026).
   - Renombrar/favorito/mostrar/borrar salen de `crearControles` (los usan el visor y la timeline). Al refrescar la
     galería (miniaturas nuevas, favorito…) la timeline se actualiza sin cortar el video; al cambiar de sección se pausa.
 
+## v1.0.4 (nov 2026): arreglos tras las primeras partidas con la 1.0.3
+
+Reporte de Kyo (28/11/2026), ya con partidas reales: ARAM Caos, los consejos y el plan **funcionan** ("los consejos
+son útiles, algunos llegan algo tarde").
+- **"Sube esta" a nivel 16+** (`habilidades.js`): el orden de OP.GG trae **solo 15 niveles**; agotado, el respaldo
+  elegía la primera básica que se pudiera subir (la E) en vez de la R. Ahora: primero la R (su 3.er punto es del
+  16) y después la básica con más puntos. Con prueba.
+- **Plan de partida**: `planes.clear()` al entrar a cada selección (antes, repitiendo campeón y rol, se veía el
+  plan de la partida anterior y había que pulsar "Actualizar"). **Automático de fábrica**: `ajustes.json` →
+  `plan.solo` (true; la clave vieja `plan.auto`, apagada, ya no se lee). Se pide al fijar campeón y una vez más
+  con los 5 rivales. Interruptor en la tarjeta: "Generarlo solo en cada selección".
+- **Textos del plan**: `frase()` de `plan.js` cortaba a 260 caracteres a media palabra; ahora el tope es 460 (260
+  en motivos) y corta al final de una frase. El prompt de `plan-partida` pide 45 palabras por campo y explica que
+  en jungla el campo `linea` es el plan de jungla (la tarjeta lo rotula "Jungla").
+- **Consejos**: destello de 1,2 s al entrar (`.consejo.destello::after`, solo opacidad, una vez: sigue la regla de
+  "sin bucles") y **sonido** opcional, dos notas hechas con WebAudio en `overlay.js` (sin archivos; no es un
+  sonido de Riot). Interruptor "Sonido de los consejos" en Ajustes → Overlay (pieza `consejosSonido`, encendida
+  de fábrica). `T.entre` bajó de 45 a 30 s.
+- **Reproductor de clips, velocidad** (pedido de Kyo): el botón ya no va rotando; abre un **menú** encima
+  (`.rep-menu`, crece desde el botón, 140 ms) con **4× · 2× · 1× · 0,5× · 0,25×** ("lo mismo hacia los dos lados").
+  Se cierra al elegir, con Escape o con un clic fuera; con teclado, ↑ ↓ dentro del menú. Cada clip vuelve a 1×.
+- **ARAM**: textos de rivales acordes al modo. **Diagnóstico**: `lcdata:guardar` guarda la última lectura de la
+  partida aunque ya haya terminado (`ultimaLectura` en main.js).
+
 ## v1.0.3 (nov 2026): build de ARAM y ARAM Caos
 
 Pedido de Kyo tras lanzar la 1.0.2. **ARAM (cola 450) y ARAM Caos (cola 2400) son dos colas distintas**: las dos
@@ -695,7 +719,7 @@ usan la build de ARAM; **ARAM Caos no lleva runas** (se juega con aumentos).
   navegador "se ve raro", no dejaba pasar al clip siguiente y el favorito estaba escondido). Lo usan la timeline
   y el visor (`clips.js`). Barra sobre el video: clip anterior · reproducir/pausa · siguiente · tiempo ·
   **Favorito** (botón con nombre; dorado relleno = guardado) · volumen (se recuerda, `localStorage`
-  `clips.volumen` / `clips.mudo`) · velocidad 1× / 0,5× / 0,25× (vuelve a 1× en cada clip) · pantalla completa
+  `clips.volumen` / `clips.mudo`) · velocidad (menú desde la 1.0.4; vuelve a 1× en cada clip) · pantalla completa
   (del reproductor entero). La barra de avance lleva una **marca dorada en el momento de la jugada** (`momento`).
   La barra se esconde a los 2,4 s reproduciendo sin mover el ratón. Clic en el video = pausa; doble clic = completa.
   - **Teclado** (sección Clips a la vista, sin estar escribiendo; sin animaciones): Espacio/K, ← → (5 s),

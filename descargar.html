@@ -234,6 +234,17 @@ init();
 // Notas del parche de la app. Al publicar una versión nueva, se agrega arriba del todo.
 // Cada versión: { version, titulo, nuevo: [...], arreglos: [...] } (texto plano).
 const NOTAS = [
+  { version: '1.0.4', titulo: 'Plan automático y consejos que se notan', nuevo: [
+      'Plan de partida: ahora se genera solo en cada selección de campeones, al fijar el tuyo, y se actualiza cuando terminan de elegir los rivales. En la misma tarjeta hay un interruptor por si prefieres pedirlo con el botón.',
+      'Consejos en partida: la tarjeta hace un destello al entrar y suena un aviso corto, para que no se te pase. El sonido se apaga en Ajustes › Overlay › "Sonido de los consejos".',
+      'Clips: el botón de velocidad ahora abre un menú para ir más lento o más rápido: 0,25×, 0,5×, 1×, 2× y 4×.',
+    ], arreglos: [
+      '"Sube esta habilidad": a partir del nivel 16 señalaba una habilidad básica en lugar de la R. Ya señala la R.',
+      'Plan de partida: al empezar otra selección con el mismo campeón se quedaba el plan de la partida anterior. Ahora cada selección tiene el suyo. Además, los textos ya no se cortan a media frase.',
+      'Consejos: menos espera entre uno y otro, para que lleguen a tiempo.',
+      'ARAM: los textos de En Vivo ya no dicen que los rivales aparecerán al fijar su campeón (en ARAM se ven al empezar la partida).',
+      'Diagnóstico: "Guardar datos de la partida" también funciona con la partida ya terminada.',
+    ] },
   { version: '1.0.3', titulo: 'Build de ARAM y ARAM Caos', nuevo: [
       'ARAM: En Vivo ya muestra la build, las runas, los hechizos y el orden de habilidades de ARAM del campeón que te tocó, con los botones de importar. Si lo cambias en el banquillo, se actualiza.',
       'ARAM Caos: la misma build de ARAM, sin runas (se juega con aumentos). OP.GG no tiene datos aparte de ARAM Caos, así que tus aumentos pueden pedir otros objetos.',
