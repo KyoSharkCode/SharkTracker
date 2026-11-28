@@ -661,11 +661,13 @@ Decisiones de Alex (oct 2026).
 
 ## Aumentos de ARAM Caos (nov 2026, después de la 1.0.4; en la rama, sin publicar)
 
-Pedido de Kyo: que la app recomiende aumentos "mientras van saliendo". **No se puede tal cual**: con dos
-`datos-partida.json` de partidas reales (28/11/2026, segundo 15 y minuto 2:43, ya con aumentos elegidos) se
-comprobó que **la API local no trae ningún campo de aumentos**, ni los que llevas ni los tres que te ofrecen. El
-único rastro es indirecto (un hechizo cambiado por un aumento sale como `SummonerSpell_Augment_ARAM_…`). El modo
-llega como `gameMode: "KIWI"`, mapa 12, sin runas (`fullRunes: {}`).
+Pedido de Kyo: que la app recomiende aumentos "mientras van saliendo". **No se puede tal cual**: con tres
+`datos-partida.json` de la misma partida real (28/11/2026: segundo 15, minuto 2:43 y **final, minuto 20:23 con
+todos a nivel 18**) quedó comprobado que **la API local no trae ningún campo de aumentos**, ni los que llevas ni
+los tres que te ofrecen, y tampoco hay eventos de aumentos (solo kills, multikills, torres, inhibidores y aces).
+El único rastro es indirecto: un hechizo de invocador cambiado por un aumento sale con otro nombre interno
+(`SummonerSpell_Augment_ARAM_FlashySpell`, `Spell_Augment_GetJinxed`). El modo llega como `gameMode: "KIWI"`,
+mapa 12, sin runas (`fullRunes: {}`).
 - **Qué se hizo**: la lista de los **más elegidos con tu campeón, una columna por rareza** (Plata / Oro /
   Prismático: en la partida te ofrecen tres de la misma), para consultarla cuando te salgan.
 - **Regla de Riot** ("Products cannot display win rates for Augments"): de OP.GG (`lol_list_aram_augments`) solo
