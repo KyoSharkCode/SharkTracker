@@ -676,6 +676,9 @@ son útiles, algunos llegan algo tarde").
   "sin bucles") y **sonido** opcional, dos notas hechas con WebAudio en `overlay.js` (sin archivos; no es un
   sonido de Riot). Interruptor "Sonido de los consejos" en Ajustes → Overlay (pieza `consejosSonido`, encendida
   de fábrica). `T.entre` bajó de 45 a 30 s.
+- **Reproductor de clips, velocidad** (pedido de Kyo): el botón ya no va rotando; abre un **menú** encima
+  (`.rep-menu`, crece desde el botón, 140 ms) con **4× · 2× · 1× · 0,5× · 0,25×** ("lo mismo hacia los dos lados").
+  Se cierra al elegir, con Escape o con un clic fuera; con teclado, ↑ ↓ dentro del menú. Cada clip vuelve a 1×.
 - **ARAM**: textos de rivales acordes al modo. **Diagnóstico**: `lcdata:guardar` guarda la última lectura de la
   partida aunque ya haya terminado (`ultimaLectura` en main.js).
 
@@ -716,7 +719,7 @@ usan la build de ARAM; **ARAM Caos no lleva runas** (se juega con aumentos).
   navegador "se ve raro", no dejaba pasar al clip siguiente y el favorito estaba escondido). Lo usan la timeline
   y el visor (`clips.js`). Barra sobre el video: clip anterior · reproducir/pausa · siguiente · tiempo ·
   **Favorito** (botón con nombre; dorado relleno = guardado) · volumen (se recuerda, `localStorage`
-  `clips.volumen` / `clips.mudo`) · velocidad 1× / 0,5× / 0,25× (vuelve a 1× en cada clip) · pantalla completa
+  `clips.volumen` / `clips.mudo`) · velocidad (menú desde la 1.0.4; vuelve a 1× en cada clip) · pantalla completa
   (del reproductor entero). La barra de avance lleva una **marca dorada en el momento de la jugada** (`momento`).
   La barra se esconde a los 2,4 s reproduciendo sin mover el ratón. Clic en el video = pausa; doble clic = completa.
   - **Teclado** (sección Clips a la vista, sin estar escribiendo; sin animaciones): Espacio/K, ← → (5 s),
