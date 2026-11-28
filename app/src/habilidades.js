@@ -34,7 +34,12 @@ function siguienteHabilidad(activePlayer, orden) {
     pedidos[k]++;
     if (pedidos[k] > puntos[k] && sePuede(k)) { tecla = k; break; }
   }
-  tecla = tecla ?? TECLAS.find(sePuede);
+  // El orden de OP.GG suele traer solo 15 niveles. Del 16 al 18, lo que quede: primero la R
+  // (su tercer punto es del nivel 16) y después la básica que ya vayas subiendo.
+  if (!tecla) {
+    const basicas = ['Q', 'W', 'E'].filter(sePuede).sort((a, b) => puntos[b] - puntos[a]);
+    tecla = sePuede('R') ? 'R' : basicas[0] ?? null;
+  }
   if (!tecla) return null;
   return { tecla, nivel, pendientes: nivel - gastados, puntos };
 }

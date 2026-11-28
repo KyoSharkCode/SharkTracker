@@ -16,7 +16,7 @@
 const CARRIL_ROL = { TOP: 'L', MIDDLE: 'C', BOTTOM: 'R', UTILITY: 'R' };
 
 const T = {
-  entre: 45,          // segundos mínimos entre dos consejos que no sean de muerte
+  entre: 30,          // segundos mínimos entre dos consejos que no sean de muerte (45 llegaba tarde)
   pelea: 8,           // con una kill en los últimos 8 s, espera (hay pelea)
   cola: 30,           // un consejo que no pudo salir espera hasta 30 s; después ya no viene al caso
   niveles: 2,         // diferencia de nivel con quien te mató que ya pesa

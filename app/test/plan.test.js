@@ -61,3 +61,11 @@ test('sin las tres líneas del plan, no hay plan', () => {
   assert.equal(validarPlan({ linea: 'a', composicion: '', evita: 'c' }, pedido), null);
   assert.equal(validarPlan(null, pedido), null);
 });
+
+test('un texto demasiado largo se corta al final de una frase, no a media palabra', () => {
+  const { pedido } = armarPedido(datos, cat);
+  const larga = `${'Farmea tu jungla y busca ganks con la línea empujada. '.repeat(9)}Y prioriza completar los campamentos antes de pelear.`;
+  const plan = validarPlan({ linea: larga, composicion: 'b.', evita: 'c.', runas: {}, botas: {}, objetos: [], alternativa: '' }, pedido);
+  assert.ok(plan.linea.length <= 460);
+  assert.ok(plan.linea.endsWith('línea empujada.'));
+});

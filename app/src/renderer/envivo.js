@@ -265,7 +265,7 @@
   let iaDisponible = false;
   const revisarIA = (s) => { iaDisponible = !!s?.loggedIn && !!s.player; };
   const planes = new Map(); // `${id}:${rol}` → { estado, plan, paginas, uso, estilo, gasto, rivales: 'ids' }
-  let planAuto = false;
+  let planAuto = true;
   const TEXTO_PLAN = {
     sin_sesion: 'Inicia sesión para generar el plan.',
     sin_cuenta: 'Tu Discord no tiene una cuenta de LoL vinculada en SharkTracker.',
@@ -329,7 +329,7 @@
     }
     const plan = p.plan;
     const linea3 = (etq, texto) => { const fl = el('div', 'pl-fila'); fl.append(el('div', 'pl-etq', etq), el('div', 'pl-txt', texto)); return fl; };
-    c.append(linea3('Línea', plan.linea), linea3('Equipo', plan.composicion), linea3('Evita', plan.evita));
+    c.append(linea3(rol === 'jungle' ? 'Jungla' : 'Línea', plan.linea), linea3('Equipo', plan.composicion), linea3('Evita', plan.evita));
     const eleccion = (nodoIcono, titulo, motivo) => {
       const fl = el('div', 'ev-adapt');
       const t = el('div');
@@ -387,11 +387,11 @@
     sw.setAttribute('aria-checked', String(planAuto));
     sw.setAttribute('aria-label', 'Generar el plan solo al fijar campeón');
     sw.addEventListener('click', async () => {
-      const aj = await window.sharkTracker.ajustes.set({ plan: { auto: !planAuto } });
-      planAuto = !!aj?.plan?.auto;
+      const aj = await window.sharkTracker.ajustes.set({ plan: { solo: !planAuto } });
+      planAuto = aj?.plan?.solo !== false;
       pintar(true);
     });
-    fl.append(el('span', 'mt-pasod', 'Generarlo solo al fijar campeón'), sw);
+    fl.append(el('span', 'mt-pasod', 'Generarlo solo en cada selección'), sw);
     return fl;
   }
 
@@ -871,6 +871,8 @@
     estado = e ?? { conectado: false };
     if (typeof estado.segundos === 'number') reloj = { segundos: estado.segundos, desde: Date.now() };
     if (entra) {
+      // Selección nueva: los planes de la partida anterior ya no valen (aunque repitas campeón y rol).
+      planes.clear();
       entrar();
       ultimoFijado = null;
       await cargarMeta();
@@ -895,8 +897,8 @@
     api().partida().then((d) => { if (d) { partida = d; pintar(true); } });
     window.sharkTracker.auth.getState().then((s) => { revisarIA(s); pintar(true); });
     window.sharkTracker.auth.onChanged((s) => { revisarIA(s); pintar(true); });
-    window.sharkTracker.ajustes.get().then((aj) => { planAuto = !!aj?.plan?.auto; });
-    window.sharkTracker.ajustes.onChanged((aj) => { planAuto = !!aj?.plan?.auto; });
+    window.sharkTracker.ajustes.get().then((aj) => { planAuto = aj?.plan?.solo !== false; pintar(true); });
+    window.sharkTracker.ajustes.onChanged((aj) => { planAuto = aj?.plan?.solo !== false; });
     api().amigos().then((lista) => { amigos = new Map((lista ?? []).map((a) => [a.riotId, a.rango])); pintar(true); });
     await cargarMeta();
     recibir(await api().estado());

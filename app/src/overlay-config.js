@@ -13,6 +13,7 @@ const PIEZAS = [
   'siguiente', // siguiente compra de la build, junto al minimapa
   'habilidad', // flecha "sube esta" sobre las habilidades al subir de nivel
   'consejos', // tarjeta de consejos que reacciona a la partida (entra por la izquierda)
+  'consejosSonido', // aviso sonoro corto al salir un consejo
   // Pantalla de carga
   'carga', // el panel entero (se alterna con Ctrl + X durante la carga)
   'cargaRangoAliados', 'cargaWinrateAliados', 'cargaRangoRivales', 'cargaWinrateRivales', 'cargaEtiquetas',
