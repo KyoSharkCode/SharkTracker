@@ -659,7 +659,9 @@ Decisiones de Alex (oct 2026).
   - Renombrar/favorito/mostrar/borrar salen de `crearControles` (los usan el visor y la timeline). Al refrescar la
     galería (miniaturas nuevas, favorito…) la timeline se actualiza sin cortar el video; al cambiar de sección se pausa.
 
-## Aumentos de ARAM Caos (nov 2026, después de la 1.0.4; en la rama, sin publicar)
+## v1.0.5 (nov 2026): aumentos de ARAM Caos y consejos por rol
+
+Los consejos por rol están en "Consejos en pantalla" (más abajo). Lo de aumentos:
 
 Pedido de Kyo: que la app recomiende aumentos "mientras van saliendo". **No se puede tal cual**: con tres
 `datos-partida.json` de la misma partida real (28/11/2026: segundo 15, minuto 2:43 y **final, minuto 20:23 con
