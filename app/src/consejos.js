@@ -98,12 +98,16 @@ function crearConsejos() {
     const reglas = [
       ['nivel', diferencia >= (rol === 'UTILITY' ? T.nivelesSoporte : T.niveles), () => `Peleaste con ${diferencia} niveles menos que ${campeon.nombre}. ${segun(rol, {
         otro: 'Antes de volver a buscar esa pelea, céntrate en igualar el nivel con farmeo.',
+        TOP: 'En top un nivel decide el intercambio: farmea cerca de tu torre hasta igualarlo antes de volver a pelearle.',
+        MIDDLE: 'Limpia la oleada desde lejos y recupera el nivel antes de volver a intercambiar con él.',
         JUNGLE: 'Vuelve a tus campamentos y recupera el nivel antes de buscarle otra pelea o un gank en su línea.',
         BOTTOM: 'Farmea con calma y pelea solo con tu soporte al lado hasta igualar el nivel.',
         UTILITY: 'Como soporte vas a ir por debajo en nivel: no le des la pelea a solas, espera a tener a tu equipo al lado.',
       })}`],
       ['numeros', rivales - aliados >= 2, () => `Moriste con tu equipo en desventaja: quedaban ${aliados} de los tuyos contra ${rivales} rivales. ${segun(rol, {
         otro: 'Con menos gente viva conviene soltar la zona y esperar a que reaparezcan.',
+        TOP: 'Con menos gente viva no bajes a esa pelea: recoge una oleada segura en tu lado y espera a que reaparezcan.',
+        MIDDLE: 'Con menos gente viva conviene soltar la zona: limpia la oleada de mid bajo tu torre y espera a que reaparezcan.',
         JUNGLE: 'Con menos gente viva no se disputa el objetivo: suéltalo y limpia tus campamentos mientras reaparecen.',
         BOTTOM: 'Con menos gente viva, tu vida vale más que la zona: retírate y vuelve cuando reaparezcan.',
         UTILITY: 'Con menos gente viva, tu trabajo es sacar a tu tirador de ahí, no pelear.',
@@ -118,11 +122,17 @@ function crearConsejos() {
       })}`],
       ['objetivo', !!cerca, () => `Moriste a ${cerca.falta} segundos de que salga ${cerca.nombre}: tu equipo llega con uno menos. ${segun(rol, {
         otro: 'El minuto antes de un objetivo se juega a no morir: empuja tu oleada y llega con tiempo.',
+        TOP: 'El minuto antes de un objetivo, empuja tu oleada y empieza a bajar con tiempo: desde top, llegar tarde es llegar a solas.',
+        MIDDLE: 'El minuto antes de un objetivo, empuja mid y muévete con tu jungla: desde el centro llegas primero, si llegas con vida.',
+        BOTTOM: 'El minuto antes de un objetivo se juega a no morir: empuja tu oleada y llega junto a tu soporte, no por delante.',
         JUNGLE: 'Sin ti no hay Castigo: el minuto antes de un objetivo, tu prioridad es llegar con vida.',
         UTILITY: 'El minuto antes de un objetivo es para poner y limpiar visión con tu equipo cerca, no a solas.',
       })}`],
       ['oro', oro >= T.oroMuerte, () => `Moriste con ${oro} de oro sin gastar: era un objeto que te faltó en esa pelea. ${segun(rol, {
         otro: 'Cuando juntes para un componente grande, vuelve a base antes de pelear.',
+        TOP: 'En top el viaje a base es largo: empuja la oleada contra su torre y ve a comprar antes de volver a pelear.',
+        MIDDLE: 'En mid la base queda cerca: empuja la oleada y ve a comprar antes de la siguiente pelea.',
+        BOTTOM: 'Cuando juntes para un componente grande, vuelve a base con tu soporte antes de la siguiente pelea.',
         JUNGLE: 'Cuando juntes para un componente grande, vuelve a base entre campamentos, antes del siguiente gank u objetivo.',
         UTILITY: 'Como soporte, ese oro también es visión: vuelve a base por tu objeto y un ward de control antes de la siguiente pelea.',
       })}`],
@@ -168,6 +178,8 @@ function crearConsejos() {
       return s.team === yo.team
         ? una('torre-perdida', segun(rol, {
           otro: 'Perdiste una torre de tu línea. Eso le da espacio al rival para rotar: mantente pendiente de tus compañeros para apoyarlos y no avances sin visión.',
+          TOP: 'Perdiste una torre de tu línea. Ahora la línea es más larga y te pueden cortar el paso: farmea más cerca de tu siguiente torre y con visión en el río.',
+          MIDDLE: 'Perdiste una torre de mid. Por el centro el rival entra a los dos lados de tu jungla: pon visión en las entradas y no avances sin saber dónde están.',
           UTILITY: 'Perdieron una torre de tu línea. El rival ya puede rotar y entrar a tu jungla: pon la visión más atrás y no avances sin tu tirador.',
         }))
         : una('torre-ganada', segun(rol, {

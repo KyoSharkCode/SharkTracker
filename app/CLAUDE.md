@@ -785,7 +785,9 @@ notificaciones acorde a la partida, como los consejos de Overwatch al morir". **
 - **Por rol** (pedido de Kyo, 29/11/2026, tras preguntar si los consejos estaban pensados para cada rol: no lo
   estaban, solo tres reglas miraban el rol). El hecho que se cuenta es el mismo; lo que conviene hacer sale de
   `segun(yo.position, { otro, TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY })`. Sin rol (o un modo sin roles) vale `otro`,
-  que conserva los textos originales de Kyo. Cambian: las seis reglas de muerte, torre de tu línea, 3.er dragón,
+  que conserva los textos originales de Kyo. **Top y Mid tienen texto propio** donde jugar una u otra línea cambia
+  el consejo (niveles, desventaja, objetivo cerca, oro al morir, torre perdida y tirada, mismo rival 3 veces);
+  comparten el de `otro` donde el consejo es de verdad el mismo (te mató una torre, oro acumulado, farmeo). Cambian: las seis reglas de muerte, torre de tu línea, 3.er dragón,
   ventaja numérica (jungla), oro acumulado y farmeo.
   - **Soporte**: la regla `nivel` pesa a partir de 3 niveles (`T.nivelesSoporte`; ir 1 o 2 por debajo es lo
     normal) y nunca le pide farmear.
