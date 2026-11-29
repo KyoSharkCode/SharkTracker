@@ -782,6 +782,16 @@ notificaciones acorde a la partida, como los consejos de Overwatch al morir". **
     (una vez cada una), inhibidor, 3.er dragón de cada equipo, Barón, ventaja numérica (3+ rivales muertos de
     más), oro acumulado (60 s pudiendo comprar), salir de base sin ward de control (soporte/jungla) y farmeo por
     debajo de tu referencia en los minutos 10 y 15. Tiempos y umbrales en `T`; los textos están en el mismo archivo.
+- **Por rol** (pedido de Kyo, 29/11/2026, tras preguntar si los consejos estaban pensados para cada rol: no lo
+  estaban, solo tres reglas miraban el rol). El hecho que se cuenta es el mismo; lo que conviene hacer sale de
+  `segun(yo.position, { otro, TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY })`. Sin rol (o un modo sin roles) vale `otro`,
+  que conserva los textos originales de Kyo. Cambian: las seis reglas de muerte, torre de tu línea, 3.er dragón,
+  ventaja numérica (jungla), oro acumulado y farmeo.
+  - **Soporte**: la regla `nivel` pesa a partir de 3 niveles (`T.nivelesSoporte`; ir 1 o 2 por debajo es lo
+    normal) y nunca le pide farmear.
+  - **Jungla**: no tiene línea, así que antes no recibía nada de torres. Ahora: torre de su equipo que cae, una
+    vez por línea ("por ahí el rival entra más fácil a tu jungla"), y la primera torre rival, una vez. Sigue sin
+    haber nada de campamentos vivos, rutas ni ganks: la API local no da esos datos.
 - **Consejos oficiales**: `enemytips` de Data Dragon (`championFull.json` es_MX, una vez por sesión, main.js
   `cargarConsejosCampeones`). 147 de 173 campeones los traen (los más nuevos no: Yone, Viego, Ambessa…).
 - **Excepción aprobada por Kyo a "nunca campeones rivales"**: la tarjeta nombra a quien te mató y usa su nivel
