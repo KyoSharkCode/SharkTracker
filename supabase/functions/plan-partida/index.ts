@@ -11,6 +11,12 @@
 //   La IA elige, no inventa: lo que nombre fuera de las opciones se descarta (aquí y en la app).
 //   Devuelve { estado: 'ok', plan, estilo, uso: { entrada, salida, usd }, gasto }.
 //
+// POST { accion: 'aumentos', champion_id, campeon, aliados, rivales }  (ARAM Caos)
+//   Las opciones NO vienen de la app: son los aumentos más elegidos con ese campeón que la
+//   función `meta` guardó en meta_campeon (posicion 'aumentos', sin cifras de rendimiento).
+//   Claude devuelve qué tipo de aumento buscar con esos dos equipos y hasta 2 de cada
+//   rareza, con su motivo. Devuelve { estado: 'ok', aumentos: { busca, destacados }, uso, gasto }.
+//
 // POST { accion: 'uso' } → gasto estimado del mes y de hoy, y los límites.
 //
 // "Verify JWT" va ENCENDIDO: solo usuarios con sesión y cuenta de LoL vinculada.
@@ -90,6 +96,67 @@ const ESQUEMA = {
   required: ['linea', 'composicion', 'evita', 'runas', 'botas', 'objetos', 'alternativa'],
   additionalProperties: false,
 };
+
+// ── Aumentos de ARAM Caos ──
+const SISTEMA_AUMENTOS = `Eres analista de League of Legends dentro de SharkTracker, una app de un grupo de amigos. Una jugadora está empezando una partida de ARAM Caos (ARAM con aumentos: a lo largo de la partida el juego le ofrece varias veces tres aumentos de la misma rareza y ella elige uno). La app no ve qué tres le ofrecen: tú le dejas preparado qué buscar.
+
+QUÉ RECIBES
+- PARTIDA: su campeón, sus aliados y los campeones rivales.
+- OPCIONES: los aumentos que más se eligen con su campeón, agrupados por rareza (plata, oro, prismático) y ordenados del más al menos elegido dentro de cada rareza, con lo que hace cada uno.
+
+QUÉ ENTREGAS
+- busca: qué tipo de aumento le conviene en ESTA partida y por qué, mirando su campeón y los dos equipos. Una o dos frases, 40 palabras como máximo.
+- destacados: hasta 2 aumentos de cada rareza, elegidos de OPCIONES, que mejor encajan con esta partida. Cada uno con su id y un motivo de una frase (20 palabras como máximo) que nombre algo concreto de la partida: un rival, un aliado o cómo juega su campeón.
+
+CÓMO DECIDIR
+- La IA elige, no inventa: usa SOLO ids de OPCIONES. No nombres aumentos que no estén en la lista. Tu conocimiento del modo puede estar desactualizado: la descripción que recibes de cada aumento manda.
+- El orden de la lista ya dice cuáles se eligen más. Tú aportas el cruce con la partida: tipo de daño rival, cuánto control tienen, si hay tanques o asesinos, qué le falta a su equipo, y qué aprovecha mejor su campeón.
+- Si de una rareza ninguno destaca para esta partida, deja menos de 2 o ninguno. No rellenes.
+- No conoces números de rendimiento de los aumentos y no los menciones: nada de porcentajes de victoria ni de "el mejor".
+- Es una recomendación: la decisión es de ella. Frases directas y cortas. Termina siempre la frase.
+
+FORMATO
+- Español latino, de tú. Jerga de League of Legends como se habla en Latinoamérica.
+- Texto corrido, sin listas, sin markdown, sin emojis. Los nombres de campeones y aumentos, tal como vienen.`;
+
+const ESQUEMA_AUMENTOS = {
+  type: 'object',
+  properties: {
+    busca: { type: 'string' },
+    destacados: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, motivo: { type: 'string' } }, required: ['id', 'motivo'], additionalProperties: false } },
+  },
+  required: ['busca', 'destacados'],
+  additionalProperties: false,
+};
+const RAREZA_ES: Record<string, string> = { plata: 'Plata', oro: 'Oro', prismatico: 'Prismático', otros: 'Otros' };
+const DESTACADOS_POR_RAREZA = 2;
+type Aumento = { id: number; nombre: string; desc: string; rareza: string };
+function redactarAumentos(yo: string, aliados: string[], rivales: string[], opciones: Aumento[]): string {
+  const L = ['PARTIDA', `Ella juega ${yo}. Aliados: ${aliados.join(', ') || 'no se saben'}. Rivales: ${rivales.join(', ') || 'todavía no se saben'}.`, '', 'OPCIONES'];
+  for (const rareza of Object.keys(RAREZA_ES)) {
+    const grupo = opciones.filter((a) => a.rareza === rareza);
+    if (!grupo.length) continue;
+    L.push(`${RAREZA_ES[rareza]} (del más al menos elegido):`, ...grupo.map((a) => `- [${a.id}] ${a.nombre}: ${a.desc}`));
+  }
+  return L.join('\n');
+}
+// La IA elige, no inventa: solo ids de las opciones, sin repetir y como mucho 2 por rareza.
+function filtrarDestacados(lista: unknown, opciones: Aumento[]) {
+  const porId = new Map(opciones.map((a) => [a.id, a]));
+  const cuenta: Record<string, number> = {};
+  const vistos = new Set<number>();
+  const res: { id: number; motivo: string }[] = [];
+  for (const d of Array.isArray(lista) ? lista : []) {
+    const a = porId.get(Number(d?.id));
+    const motivo = txt(d?.motivo, 220);
+    if (!a || !motivo || vistos.has(a.id)) continue;
+    cuenta[a.rareza] = (cuenta[a.rareza] ?? 0) + 1;
+    if (cuenta[a.rareza] > DESTACADOS_POR_RAREZA) continue;
+    vistos.add(a.id);
+    res.push({ id: a.id, motivo });
+  }
+  return res;
+}
 
 // ── Lo que manda la app, campo por campo ──
 const ROLES: Record<string, { nombre: string; api: string }> = {
@@ -269,46 +336,78 @@ Deno.serve(async (req) => {
   try {
     const g = await gasto(user.id);
     if (cuerpo?.accion === 'uso') return json({ estado: 'ok', ...g });
-    if (cuerpo?.accion !== 'plan') return json({ error: 'Acción desconocida' }, 400);
+    if (!['plan', 'aumentos'].includes(cuerpo?.accion)) return json({ error: 'Acción desconocida' }, 400);
     if (!claude) return json({ estado: 'sin_key' });
     if (g.mes_total >= LIMITE_MES_USD) return json({ estado: 'limite_mes', gasto: g });
     if (g.dia_mio >= LIMITE_DIA_USD) return json({ estado: 'limite_dia', gasto: g });
 
+    // Una consulta a Claude: razona antes de responder (adaptive) y devuelve JSON con el esquema.
+    // El razonamiento cuenta contra max_tokens: por eso el margen. Anota el gasto siempre.
+    // Devuelve { corte } si hay que responder ya (sin key, ocupado…) o { datos, uso, usd }.
+    const consultar = async (sistema: string, esquema: unknown, mensaje: string, esfuerzo: 'low' | 'medium', maxTokens: number) => {
+      let r;
+      try {
+        r = await claude.messages.create({
+          model: MODELO,
+          max_tokens: maxTokens,
+          thinking: { type: 'adaptive' },
+          output_config: { effort: esfuerzo, format: { type: 'json_schema', schema: esquema } },
+          system: [{ type: 'text', text: sistema, cache_control: { type: 'ephemeral' } }],
+          messages: [{ role: 'user', content: mensaje }],
+        } as any);
+      } catch (e) {
+        if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { corte: json({ estado: 'sin_key' }) };
+        if (e instanceof Anthropic.RateLimitError) return { corte: json({ estado: 'ocupado' }) };
+        if (e instanceof Anthropic.APIError) { console.error(`plan-partida: Claude respondió ${e.status}: ${e.message}`); return { corte: json({ estado: 'error_ia' }) }; }
+        throw e;
+      }
+      const u: any = r.usage ?? {};
+      const entrada = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+      const salida = u.output_tokens ?? 0;
+      const usd = ((u.input_tokens ?? 0) * PRECIO.entrada + (u.cache_read_input_tokens ?? 0) * PRECIO.cacheLectura
+        + (u.cache_creation_input_tokens ?? 0) * PRECIO.cacheEscritura + salida * PRECIO.salida) / 1e6;
+      const { error: errUso } = await supabase.rpc('coach_registrar_uso', { p_user: user.id, p_consejo: true, p_entrada: entrada, p_salida: salida, p_usd: usd });
+      if (errUso) console.error('plan-partida: no se pudo anotar el uso:', errUso.message);
+      // Sin respuesta completa (se negó o se quedó sin margen) no hay datos.
+      let datos: any = null;
+      if (r.stop_reason === 'end_turn') {
+        try { datos = JSON.parse(r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('')); } catch { datos = null; }
+      }
+      return { datos, usd, uso: { entrada, salida, usd: Math.round(usd * 1e6) / 1e6 } };
+    };
+
+    // ── Aumentos de ARAM Caos ──
+    if (cuerpo.accion === 'aumentos') {
+      const championId = num(cuerpo.champion_id, 1, 99999);
+      const yoNombre = txt(cuerpo.campeon, 30);
+      if (!championId || !yoNombre) return json({ error: 'Pedido incompleto' }, 400);
+      const nombres = (v: unknown) => lista(v, 5).map((x) => txt(x, 30)).filter(Boolean);
+      const { data: guardada } = await supabase.from('meta_campeon').select('datos')
+        .eq('champion_id', championId).eq('posicion', 'aumentos').eq('elo', 'todos').maybeSingle();
+      const opciones: Aumento[] = lista(guardada?.datos?.aumentos, 40)
+        .map((a: any) => ({ id: Number(a?.id), nombre: txt(a?.nombre, 60), desc: txt(a?.desc, 300), rareza: RAREZA_ES[a?.rareza] ? String(a.rareza) : 'otros' }))
+        .filter((a) => Number.isInteger(a.id) && a.nombre);
+      if (!opciones.length) return json({ estado: 'sin_datos' });
+      const c = await consultar(SISTEMA_AUMENTOS, ESQUEMA_AUMENTOS, redactarAumentos(yoNombre, nombres(cuerpo.aliados), nombres(cuerpo.rivales), opciones), 'low', 3000);
+      if (c.corte) return c.corte;
+      const busca = txt(c.datos?.busca, 420);
+      if (!busca) return json({ estado: 'sin_plan', uso: c.uso });
+      return json({
+        estado: 'ok', uso: c.uso,
+        aumentos: { busca, destacados: filtrarDestacados(c.datos.destacados, opciones) },
+        gasto: { mes_total: g.mes_total + c.usd, limite_mes: LIMITE_MES_USD },
+      });
+    }
+
+    // ── Plan de partida ──
     const pedido = limpiarPedido(cuerpo.pedido);
     if (!pedido) return json({ error: 'Pedido incompleto' }, 400);
     const estilo = await estiloDe(yo.id, pedido);
-
-    let r;
-    try {
-      // Razona antes de responder (adaptive) y devuelve JSON con el esquema de arriba.
-      // El razonamiento cuenta contra max_tokens: por eso el margen.
-      r = await claude.messages.create({
-        model: MODELO,
-        max_tokens: 5000,
-        thinking: { type: 'adaptive' },
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: ESQUEMA } },
-        system: [{ type: 'text', text: SISTEMA, cache_control: { type: 'ephemeral' } }],
-        messages: [{ role: 'user', content: redactar(pedido, estilo) }],
-      });
-    } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return json({ estado: 'sin_key' });
-      if (e instanceof Anthropic.RateLimitError) return json({ estado: 'ocupado' });
-      if (e instanceof Anthropic.APIError) { console.error(`plan-partida: Claude respondió ${e.status}: ${e.message}`); return json({ estado: 'error_ia' }); }
-      throw e;
-    }
-    const u: any = r.usage ?? {};
-    const entrada = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
-    const salida = u.output_tokens ?? 0;
-    const usd = ((u.input_tokens ?? 0) * PRECIO.entrada + (u.cache_read_input_tokens ?? 0) * PRECIO.cacheLectura
-      + (u.cache_creation_input_tokens ?? 0) * PRECIO.cacheEscritura + salida * PRECIO.salida) / 1e6;
-    const { error: errUso } = await supabase.rpc('coach_registrar_uso', { p_user: user.id, p_consejo: true, p_entrada: entrada, p_salida: salida, p_usd: usd });
-    if (errUso) console.error('plan-partida: no se pudo anotar el uso:', errUso.message);
-
-    // Sin respuesta completa (se negó o se quedó sin margen) no hay plan.
-    let plan: any = null;
-    if (r.stop_reason === 'end_turn') {
-      try { plan = JSON.parse(r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('')); } catch { plan = null; }
-    }
+    const c = await consultar(SISTEMA, ESQUEMA, redactar(pedido, estilo), 'medium', 5000);
+    if (c.corte) return c.corte;
+    const plan = c.datos;
+    const uso = c.uso;
+    const usd = c.usd;
     if (plan) {
       // La IA elige, no inventa: fuera lo que no estaba en las opciones (la app lo vuelve a comprobar).
       const ids = (l: any[]) => new Set(l.map((o) => o.id));
@@ -317,7 +416,6 @@ Deno.serve(async (req) => {
       if (!ids(pedido.botas).has(Number(plan.botas?.id))) plan.botas = null;
       if (!pedido.runas.some((x) => x.opcion === Number(plan.runas?.opcion))) plan.runas = null;
     }
-    const uso = { entrada, salida, usd: Math.round(usd * 1e6) / 1e6 };
     if (!plan) return json({ estado: 'sin_plan', uso });
     return json({
       estado: 'ok', plan, uso,

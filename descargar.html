@@ -234,6 +234,15 @@ init();
 // Notas del parche de la app. Al publicar una versión nueva, se agrega arriba del todo.
 // Cada versión: { version, titulo, nuevo: [...], arreglos: [...] } (texto plano).
 const NOTAS = [
+  { version: '1.0.5', titulo: 'Aumentos de ARAM Caos y consejos por rol', nuevo: [
+      'ARAM Caos: En Vivo muestra los aumentos que más se eligen con tu campeón, en tres columnas (Plata, Oro y Prismático), con lo que hace cada uno. El juego te ofrece tres de la misma rareza: búscalos en su columna. No hay porcentajes de victoria de aumentos: Riot no lo permite.',
+      'ARAM Caos, en partida: la misma lista sale en el panel de Ctrl + X, debajo de tu build. El juego no le dice a la app qué aumentos te ofrecen, así que es una lista para consultar.',
+      'ARAM Caos con IA: con sesión iniciada, al empezar la partida una IA mira tu campeón y los dos equipos, te dice qué tipo de aumento buscar y marca con ★ los que mejor encajan. Usa el mismo interruptor del plan automático; si lo apagas, queda un botón en En Vivo para pedirlo.',
+      'Consejos por rol: la tarjeta de consejos ya no le dice lo mismo a todos. El hecho es el mismo (te llevaban niveles, peleaste con menos gente, tenías oro sin gastar), pero el consejo cambia si juegas top, jungla, mid, ADC o soporte.',
+      'Jungla: la tarjeta avisa cuando cae una torre de tu equipo, porque por ahí el rival entra más fácil a tu jungla, y cuando cae la primera torre rival.',
+    ], arreglos: [
+      'Soporte: el consejo de "peleaste con niveles de menos" ya no sale por ir uno o dos niveles por debajo, que es lo normal, y ya no te pide farmear.',
+    ] },
   { version: '1.0.4', titulo: 'Plan automático y consejos que se notan', nuevo: [
       'Plan de partida: ahora se genera solo en cada selección de campeones, al fijar el tuyo, y se actualiza cuando terminan de elegir los rivales. En la misma tarjeta hay un interruptor por si prefieres pedirlo con el botón.',
       'Consejos en partida: la tarjeta hace un destello al entrar y suena un aviso corto, para que no se te pase. El sonido se apaga en Ajustes › Overlay › "Sonido de los consejos".',

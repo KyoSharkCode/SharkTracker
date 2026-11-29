@@ -191,6 +191,7 @@ app/
     preload-editor.js    → contextBridge (window.editor) de la ventana "Reposicionar elementos"
     lcu.js               → API local del cliente de LoL (En Vivo): fase, selección, runas, build, hechizos
     plan.js              → plan de partida con IA: opciones reales y validación de la respuesta (sin Electron)
+    aumentos.js          → ARAM Caos: lista de aumentos más elegidos y validación de lo que marca la IA (sin Electron)
     consejos.js          → tarjeta de consejos: reglas que reaccionan a la partida (sin IA, sin Electron)
     meta.js              → Meta: catálogos de DDragon y llamadas a la Edge Function `meta`
     build-adaptada.js    → build contra el equipo rival y "siguiente compra" (sin Electron, se prueba en Node)
@@ -658,6 +659,42 @@ Decisiones de Alex (oct 2026).
   - Renombrar/favorito/mostrar/borrar salen de `crearControles` (los usan el visor y la timeline). Al refrescar la
     galería (miniaturas nuevas, favorito…) la timeline se actualiza sin cortar el video; al cambiar de sección se pausa.
 
+## v1.0.5 (nov 2026): aumentos de ARAM Caos y consejos por rol
+
+Los consejos por rol están en "Consejos en pantalla" (más abajo). Lo de aumentos:
+
+Pedido de Kyo: que la app recomiende aumentos "mientras van saliendo". **No se puede tal cual**: con tres
+`datos-partida.json` de la misma partida real (28/11/2026: segundo 15, minuto 2:43 y **final, minuto 20:23 con
+todos a nivel 18**) quedó comprobado que **la API local no trae ningún campo de aumentos**, ni los que llevas ni
+los tres que te ofrecen, y tampoco hay eventos de aumentos (solo kills, multikills, torres, inhibidores y aces).
+El único rastro es indirecto: un hechizo de invocador cambiado por un aumento sale con otro nombre interno
+(`SummonerSpell_Augment_ARAM_FlashySpell`, `Spell_Augment_GetJinxed`). El modo llega como `gameMode: "KIWI"`,
+mapa 12, sin runas (`fullRunes: {}`).
+- **Qué se hizo**: la lista de los **más elegidos con tu campeón, una columna por rareza** (Plata / Oro /
+  Prismático: en la partida te ofrecen tres de la misma), para consultarla cuando te salgan.
+- **Regla de Riot** ("Products cannot display win rates for Augments"): de OP.GG (`lol_list_aram_augments`) solo
+  se pide `id, name, desc, popular`; la popularidad se usa para ordenar y **no se guarda ni sale de la función**.
+  Ni `performance` ni `tier` se piden. En la app no hay ninguna cifra de aumentos (`aumentos.js` `limpiar` deja
+  solo id, nombre, desc, rareza e ícono; con prueba).
+- **Edge Function `meta`**, `posicion: 'aumentos'`: junta OP.GG (es_MX) con el catálogo de CommunityDragon
+  (`cherry-augments.json`: rareza e ícono por id; los ids coinciden). Descarta los que nadie elige, deja 8 por
+  rareza, limpia las etiquetas del texto y quita la letra pequeña (`<rules>`). Caché en `meta_campeon`
+  (posicion `aumentos`, elo `todos`), 24 h como las fichas.
+- **IA** (`plan-partida`, `accion: 'aumentos'`, Sonnet 5.5 con `effort: low`): con tu campeón, tus aliados y los
+  rivales devuelve `busca` (qué tipo de aumento conviene en esta partida) y hasta 2 destacados por rareza con su
+  motivo. **Las opciones las lee la función de `meta_campeon`**, no de la app; lo que no esté en la lista se
+  descarta (allí y en `validarIA`). El prompt prohíbe hablar de rendimiento. Mismo tope de gasto (`coach_uso`).
+- **En partida** (`main.js` `prepararAumentos` / `pedirAumentosIA`): con `gameMode` KIWI, al preparar la build
+  se carga la lista (2 reintentos) y, si el plan automático está encendido (`plan.solo`), **una consulta a la IA
+  por partida**, normalmente durante la pantalla de carga. Va en `overlay:build` (`aumentos`) y en `partida:datos`.
+- **Dónde se ve**: En Vivo en la selección de cola 2400 (tarjeta "Aumentos más elegidos · Campeón", a todo el
+  ancho, con ícono y descripción); En Vivo en partida (lo mismo + "Busca" y ★ con el motivo; sin plan automático,
+  botón "Pedir a la IA los de esta partida"); y el panel de **Ctrl + X** del overlay (solo nombres, 6 por rareza,
+  ★ = marcados por la IA; el overlay no carga íconos de CommunityDragon por su CSP).
+- Probado: las dos funciones contra OP.GG y CommunityDragon reales (Claude simulado), y las tarjetas y el panel
+  en Chromium. **Sin probar en una partida real ni con la API de Claude real** (coste estimado ≈ US$ 0.01 por partida).
+- Ojo con el nombre de clase `.oro` en el overlay: ya existe (diferencia de oro del Tab). Las columnas usan `aum-oro`.
+
 ## v1.0.4 (nov 2026): arreglos tras las primeras partidas con la 1.0.3
 
 Reporte de Kyo (28/11/2026), ya con partidas reales: ARAM Caos, los consejos y el plan **funcionan** ("los consejos
@@ -705,11 +742,7 @@ usan la build de ARAM; **ARAM Caos no lleva runas** (se juega con aumentos).
   Desactivado en "Solo favoritos" y cuando no hay nada que borrar. Antes de borrar se sueltan la timeline y el visor.
 - **Diagnóstico**: botón "Guardar datos de la partida" (IPC `lcdata:guardar`): `allgamedata` completo a
   `userData/datos-partida.json` y abre la carpeta. Sirve para ver qué trae la API local en cada modo.
-- **Aumentos de ARAM Caos (pendiente, en estudio)**: OP.GG tiene `lol_list_aram_augments` por campeón (nombre y
-  descripción en español, `popular`, `performance`, `tier`). **Riot prohíbe mostrar winrates de aumentos** ("Products
-  cannot display win rates for Augments or Arena Mode items"): se podría ordenar por popularidad y que la IA
-  explique por qué encajan, nunca por rendimiento. La documentación de la Live Client Data API **no menciona
-  aumentos**; falta ver un `datos-partida.json` de una partida real de ARAM Caos para saber si los trae.
+- **Aumentos de ARAM Caos**: hechos después, ver la sección "Aumentos de ARAM Caos".
 - Sin probar en una partida real de ARAM (sí En Vivo en Chromium para las colas 450, 2400 y 1700, y la función
   contra OP.GG real).
 
@@ -751,6 +784,18 @@ notificaciones acorde a la partida, como los consejos de Overwatch al morir". **
     (una vez cada una), inhibidor, 3.er dragón de cada equipo, Barón, ventaja numérica (3+ rivales muertos de
     más), oro acumulado (60 s pudiendo comprar), salir de base sin ward de control (soporte/jungla) y farmeo por
     debajo de tu referencia en los minutos 10 y 15. Tiempos y umbrales en `T`; los textos están en el mismo archivo.
+- **Por rol** (pedido de Kyo, 29/11/2026, tras preguntar si los consejos estaban pensados para cada rol: no lo
+  estaban, solo tres reglas miraban el rol). El hecho que se cuenta es el mismo; lo que conviene hacer sale de
+  `segun(yo.position, { otro, TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY })`. Sin rol (o un modo sin roles) vale `otro`,
+  que conserva los textos originales de Kyo. **Top y Mid tienen texto propio** donde jugar una u otra línea cambia
+  el consejo (niveles, desventaja, objetivo cerca, oro al morir, torre perdida y tirada, mismo rival 3 veces);
+  comparten el de `otro` donde el consejo es de verdad el mismo (te mató una torre, oro acumulado, farmeo). Cambian: las seis reglas de muerte, torre de tu línea, 3.er dragón,
+  ventaja numérica (jungla), oro acumulado y farmeo.
+  - **Soporte**: la regla `nivel` pesa a partir de 3 niveles (`T.nivelesSoporte`; ir 1 o 2 por debajo es lo
+    normal) y nunca le pide farmear.
+  - **Jungla**: no tiene línea, así que antes no recibía nada de torres. Ahora: torre de su equipo que cae, una
+    vez por línea ("por ahí el rival entra más fácil a tu jungla"), y la primera torre rival, una vez. Sigue sin
+    haber nada de campamentos vivos, rutas ni ganks: la API local no da esos datos.
 - **Consejos oficiales**: `enemytips` de Data Dragon (`championFull.json` es_MX, una vez por sesión, main.js
   `cargarConsejosCampeones`). 147 de 173 campeones los traen (los más nuevos no: Yone, Viego, Ambessa…).
 - **Excepción aprobada por Kyo a "nunca campeones rivales"**: la tarjeta nombra a quien te mató y usa su nivel

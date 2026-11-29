@@ -1253,3 +1253,22 @@ html, body { font-variant-numeric: tabular-nums; }
 .gal-confirmar-txt { flex: 1; min-width: 260px; font-size: 13px; line-height: 1.5; color: var(--texto); }
 .gal-confirmar-btns { display: flex; gap: 8px; }
 .gal-limpiado { margin-bottom: 14px; font-size: 13px; color: var(--texto-tenue); }
+
+/* ── En Vivo: aumentos de ARAM Caos (una columna por rareza; solo nombres y qué hacen, sin cifras) ── */
+.au-card { grid-column: 1 / -1; }
+.au-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.au-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; --au: var(--texto-gris); }
+.au-oro { --au: var(--dorado); }
+.au-prismatico { --au: var(--lila); }
+.au-rareza { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--au); padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--au) 45%, transparent); }
+.au-fila { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 5px 6px; border-radius: 8px; }
+.au-fila.au-marcado { background: color-mix(in srgb, var(--dorado) 8%, transparent); }
+/* Los íconos del juego son claros: van siempre sobre una ficha oscura, también en el tema claro. */
+.au-ico { width: 34px; height: 34px; border-radius: 8px; background: #0B1A26; border: 1px solid color-mix(in srgb, var(--au) 55%, transparent); overflow: hidden; }
+.au-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.au-txt { min-width: 0; }
+.au-nombre { font-size: 13px; font-weight: 600; color: var(--texto); line-height: 1.3; }
+.au-marcado .au-nombre { color: var(--dorado-vivo); }
+.au-motivo { font-size: 12px; line-height: 1.4; color: var(--texto); margin-top: 2px; }
+.au-desc { font-size: 12px; line-height: 1.4; color: var(--texto-apagado); margin-top: 2px; }
+@media (max-width: 1100px) { .au-cols { grid-template-columns: 1fr; } }

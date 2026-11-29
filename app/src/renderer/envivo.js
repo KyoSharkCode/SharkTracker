@@ -691,7 +691,7 @@
   // ── Partida en curso (para verla en la app, p. ej. en otro monitor) ──
   // Lo de la pantalla de carga (aliados y rivales) + tu build con lo ya comprado, hasta que
   // termina la partida. Los datos llegan del proceso main (los mismos del overlay).
-  let partida = { carga: null, build: null, misObjetos: [], siguiente: null };
+  let partida = { carga: null, build: null, aumentos: null, misObjetos: [], siguiente: null };
   const hayPartida = () => !!(partida.carga?.aliados?.length || partida.build);
   function textoRango(j) {
     if (j.pendiente) return 'Rango pendiente…';
@@ -734,6 +734,94 @@
     if (!lista?.length) c.append(el('div', 'mt-vacio', 'Cargando…'));
     return c;
   }
+  // ── Aumentos de ARAM Caos ──
+  // Los más elegidos con tu campeón, por rareza y en orden de popularidad (sin cifras: Riot no
+  // permite enseñar winrates de aumentos). El juego no le dice a la app qué tres te ofrecen:
+  // es una lista para consultar. En partida, la IA marca (★) los que encajan con los dos equipos.
+  const RAREZAS = [['plata', 'Plata'], ['oro', 'Oro'], ['prismatico', 'Prismático'], ['otros', 'Otros']];
+  const TEXTO_AUMENTOS = {
+    sin_sesion: 'Inicia sesión para ver los aumentos.',
+    sin_cuenta: 'Tu Discord no tiene una cuenta de LoL vinculada en SharkTracker.',
+    sin_datos: 'Todavía no hay datos de aumentos con este campeón.',
+    opgg_caido: 'No se pudieron cargar los aumentos. Se vuelve a intentar en la próxima selección.',
+  };
+  const TEXTO_AUMENTOS_IA = {
+    sin_key: 'Falta configurar la key de Claude en Supabase.',
+    limite_dia: 'Llegaste al límite de gasto de hoy: mañana vuelve a estar disponible.',
+    limite_mes: 'El grupo llegó al límite de gasto del mes.',
+    ocupado: 'La IA está ocupada. Prueba en unos segundos.',
+  };
+  const aumentosSel = new Map(); // id de campeón → { estado, lista } | 'cargando'
+  function aumentosDe(id) {
+    const a = aumentosSel.get(id);
+    if (a === undefined) {
+      aumentosSel.set(id, 'cargando');
+      window.sharkTracker.meta.aumentos(id).then((r) => { aumentosSel.set(id, r ?? { estado: 'error' }); pintar(true); });
+      return null;
+    }
+    return typeof a === 'object' ? a : null;
+  }
+  function columnasAumentos(lista, ia) {
+    const motivos = new Map((ia?.destacados ?? []).map((d) => [d.id, d.motivo]));
+    const cols = el('div', 'au-cols');
+    for (const [clave, titulo] of RAREZAS) {
+      const grupo = lista.filter((a) => a.rareza === clave);
+      if (!grupo.length) continue;
+      const col = el('div', `au-col au-${clave}`);
+      col.append(el('div', 'au-rareza', titulo));
+      for (const a of grupo) {
+        const fila = el('div', `au-fila${motivos.has(a.id) ? ' au-marcado' : ''}`);
+        const t = el('div', 'au-txt');
+        t.append(el('div', 'au-nombre', motivos.has(a.id) ? `★ ${a.nombre}` : a.nombre));
+        if (motivos.has(a.id)) t.append(el('div', 'au-motivo', motivos.get(a.id)));
+        if (a.desc) t.append(el('div', 'au-desc', a.desc));
+        fila.append(icono(a.icono, 'au-ico', '', ''), t);
+        col.append(fila);
+      }
+      cols.append(col);
+    }
+    return cols;
+  }
+  // En la selección: la lista del campeón que tienes ahora (cambia si lo cambias en el banquillo).
+  function cardAumentos(id) {
+    const c = tarjeta(`Aumentos más elegidos · ${campeon(id).nombre}`, 'dot-pos');
+    c.classList.add('au-card');
+    const a = aumentosDe(id);
+    if (!a) { c.append(el('div', 'mt-vacio', 'Cargando aumentos…')); return c; }
+    if (a.estado !== 'ok') { c.append(el('div', 'mt-vacio', TEXTO_AUMENTOS[a.estado] ?? 'No se pudieron cargar los aumentos.')); return c; }
+    c.append(el('div', 'mt-pasod', 'En la partida te ofrecen tres de la misma rareza: búscalos en su columna. Van de más a menos elegidos con tu campeón. '
+      + (iaDisponible ? (planAuto ? 'Al empezar la partida, la IA marca los que mejor encajan con los dos equipos.' : 'En la partida puedes pedirle a la IA que marque los que mejor encajan.') : '')));
+    c.append(columnasAumentos(a.lista, null));
+    return c;
+  }
+  // En partida: la misma lista con lo que marcó la IA para estos dos equipos.
+  function cardAumentosPartida() {
+    const a = partida.aumentos;
+    if (!a) return null;
+    const c = tarjeta(a.campeon ? `Aumentos más elegidos · ${a.campeon}` : 'Aumentos más elegidos', 'dot-pos');
+    c.classList.add('au-card');
+    if (a.estado === 'cargando') { c.append(el('div', 'mt-vacio', 'Cargando aumentos…')); return c; }
+    if (a.estado !== 'ok') { c.append(el('div', 'mt-vacio', TEXTO_AUMENTOS[a.estado] ?? 'No se pudieron cargar los aumentos.')); return c; }
+    if (a.ia?.busca) {
+      const fl = el('div', 'pl-fila');
+      fl.append(el('div', 'pl-etq', 'Busca'), el('div', 'pl-txt', a.ia.busca));
+      c.append(fl);
+    } else if (a.iaEstado === 'cargando') {
+      c.append(el('div', 'mt-vacio sm', 'La IA está mirando los dos equipos…'));
+    } else if (iaDisponible) {
+      if (a.iaEstado) c.append(el('div', 'mt-vacio sm', TEXTO_AUMENTOS_IA[a.iaEstado] ?? 'La IA no pudo responder. Prueba otra vez.'));
+      const acc = el('div', 'ev-acciones');
+      const b = el('button', 'ev-btn', 'Pedir a la IA los de esta partida');
+      b.type = 'button';
+      b.addEventListener('click', () => { b.disabled = true; window.sharkTracker.meta.aumentosIA(); });
+      acc.append(b);
+      c.append(acc);
+    }
+    c.append(el('div', 'mt-pasod', `Te ofrecen tres de la misma rareza: búscalos en su columna. Van de más a menos elegidos con tu campeón${a.ia ? '; ★ = lo que marcó la IA para esta partida' : ''}. En partida, Ctrl + X muestra esta lista.`));
+    c.append(columnasAumentos(a.lista, a.ia));
+    return c;
+  }
+
   function cardBuildPartida() {
     const d = partida.build;
     const c = tarjeta(d?.estado === 'ok' ? `Tu build · ${d.campeon}` : 'Tu build', 'dot-pos');
@@ -771,6 +859,8 @@
     sub.textContent = `Partida en curso${partida.carga?.cola ? ` · ${partida.carga.cola}` : ''}`;
     const arriba = el('div', 'ev-grid');
     arriba.append(cardBuildPartida());
+    const aumentos = cardAumentosPartida();
+    if (aumentos) arriba.append(aumentos);
     const abajo = el('div', 'ev-grid');
     abajo.append(cardEquipo('Tu equipo', 'dot-pos', partida.carga?.aliados), cardEquipo('Rivales', 'dot-err', partida.carga?.rivales));
     caja.append(arriba, abajo);
@@ -825,6 +915,7 @@
       // ARAM y ARAM Caos: la build del campeón que tienes ahora (cambia si lo cambias en el banquillo).
       miF = ficha(estado.yo.campeon, 'aram');
       arriba.append(cardBuild(estado.yo.campeon, 'aram', miF), cardRunas(estado.yo.campeon, 'aram', miF));
+      if (estado.cola === COLA_ARAM_CAOS) arriba.append(cardAumentos(estado.yo.campeon));
     } else if (!rol) {
       const t = tarjeta('Recomendaciones');
       t.append(el('div', 'mt-vacio', `En ${COLAS[estado.cola] ?? 'este modo'} no hay roles: las recomendaciones de Meta son de la Grieta (ranked).`));

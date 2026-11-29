@@ -15,6 +15,13 @@
 // Todos los elos (esa herramienta no filtra por elo). Misma caché, con
 // elo = "vs_<rival_id>".
 //
+// Con posicion 'aumentos' (body { champion_id, posicion: 'aumentos' }) devuelve los
+// aumentos de ARAM Caos más elegidos con ese campeón (lol_list_aram_augments), en
+// orden de popularidad y con su rareza e ícono (catálogo de CommunityDragon).
+// Regla de Riot: "Products cannot display win rates for Augments". De OP.GG solo se
+// usa la popularidad, y solo para ordenar: ni el rendimiento ni el tier ni ninguna
+// cifra se guardan ni salen de aquí.
+//
 // "Verify JWT" va ENCENDIDO (default) y solo responde a cuentas vinculadas
 // en SharkTracker.
 //
@@ -270,6 +277,65 @@ function armarFicha(r: any, parche: string | null) {
   };
 }
 
+// ── Aumentos de ARAM Caos ──
+// OP.GG da, por campeón: id, nombre, descripción, popularidad, rendimiento y tier. Aquí
+// se ordenan por popularidad y se descartan las cifras. La rareza (en la partida te
+// ofrecen tres de la misma) y el ícono salen del catálogo de CommunityDragon, por id.
+const CDRAGON = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global';
+const RAREZAS: Record<string, string> = { kSilver: 'plata', kGold: 'oro', kPrismatic: 'prismatico' };
+const AUMENTOS_POR_RAREZA = 8;
+let catalogoAumentos: Map<number, { rareza: string | null; icono: string | null }> | null = null;
+async function cargarCatalogoAumentos() {
+  if (catalogoAumentos) return catalogoAumentos;
+  try {
+    const res = await fetch(`${CDRAGON}/default/v1/cherry-augments.json`, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`CommunityDragon → ${res.status}`);
+    const m = new Map<number, { rareza: string | null; icono: string | null }>();
+    for (const a of await res.json()) {
+      const ruta = String(a?.augmentSmallIconPath ?? '').match(/^\/lol-game-data\/assets\/([\w./-]+\.png)$/i)?.[1];
+      m.set(Number(a?.id), { rareza: RAREZAS[a?.rarity] ?? null, icono: ruta ? `${CDRAGON}/default/${ruta.toLowerCase()}` : null });
+    }
+    catalogoAumentos = m;
+    return m;
+  } catch (e) {
+    console.error('[meta] catálogo de aumentos:', e instanceof Error ? e.message : e);
+    return new Map<number, { rareza: string | null; icono: string | null }>();
+  }
+}
+// La descripción llega con etiquetas del juego (<br>, <healing>…): queda en texto corrido, sin
+// la letra pequeña (<rules>) y con "una habilidad" donde el juego pone la tecla que te toque.
+function textoAumento(desc: unknown): string {
+  let t = String(desc ?? '')
+    .replace(/<rules>[\s\S]*?<\/rules>/gi, ' ')
+    .replace(/<font[^>]*>\s*\?\s*<\/font>/gi, 'una habilidad')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/\(\s*\)/g, ' ')
+    .replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/([¡¿(])\s+/g, '$1').trim();
+  t = t.replace(/^una habilidad/, 'Una habilidad');
+  if (t.length > 260) {
+    const corte = t.slice(0, 260);
+    const fin = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('! '));
+    t = fin > 80 ? corte.slice(0, fin + 1) : `${corte.slice(0, corte.lastIndexOf(' '))}…`;
+  }
+  return t;
+}
+function armarAumentos(r: any, catalogo: Map<number, { rareza: string | null; icono: string | null }>, parche: string | null) {
+  const lista = (r?.data?.augments ?? r?.augments ?? [])
+    .filter((a: any) => Number.isInteger(a?.id) && a?.name && Number(a?.popular) > 0)
+    .sort((a: any, b: any) => Number(b.popular) - Number(a.popular));
+  const cuenta: Record<string, number> = {};
+  const aumentos: any[] = [];
+  for (const a of lista) {
+    const c = catalogo.get(a.id);
+    const rareza = c?.rareza ?? 'otros';
+    cuenta[rareza] = (cuenta[rareza] ?? 0) + 1;
+    if (cuenta[rareza] > AUMENTOS_POR_RAREZA) continue;
+    aumentos.push({ id: a.id, nombre: String(a.name).trim().slice(0, 60), desc: textoAumento(a.desc), rareza, icono: c?.icono ?? null });
+  }
+  return { modo: 'aumentos', parche, aumentos };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
   try {
@@ -287,10 +353,13 @@ Deno.serve(async (req) => {
     // posicion 'aram' = la ficha de ARAM del campeón (build, runas, hechizos, habilidades): OP.GG la da con
     // game_mode 'aram', sin roles y con todos los elos juntos (con filtro de elo quedan muy pocas partidas).
     const esAram = posicion === 'aram';
-    if (!Number.isInteger(championId) || !(esAram || POSICIONES.includes(posicion))) return json({ error: 'Faltan champion_id o posicion' }, 400);
-    const rivalId = body?.rival_id == null || esAram ? null : Number(body.rival_id);
+    // posicion 'aumentos' = los aumentos de ARAM Caos más elegidos con el campeón.
+    const esAumentos = posicion === 'aumentos';
+    const sinRol = esAram || esAumentos;
+    if (!Number.isInteger(championId) || !(sinRol || POSICIONES.includes(posicion))) return json({ error: 'Faltan champion_id o posicion' }, 400);
+    const rivalId = body?.rival_id == null || sinRol ? null : Number(body.rival_id);
     if (rivalId !== null && !Number.isInteger(rivalId)) return json({ error: 'rival_id inválido' }, 400);
-    const elo = esAram ? 'todos' : rivalId === null ? ELO : `vs_${rivalId}`;
+    const elo = sinRol ? 'todos' : rivalId === null ? ELO : `vs_${rivalId}`;
 
     // ── 2) Caché: vale 24 h y mientras no cambie el parche ──
     const [{ data: estado }, { data: guardada }] = await Promise.all([
@@ -307,6 +376,17 @@ Deno.serve(async (req) => {
     try {
       let respuesta: any = null;
       let ultimoError: unknown = null;
+      if (esAumentos) {
+        const [lista, catalogo] = await Promise.all([
+          llamarOpgg('lol_list_aram_augments', { champion_id: championId, lang: 'es_MX', desired_output_fields: ['data.augments[].{desc,id,name,popular}'] }),
+          cargarCatalogoAumentos(),
+        ]);
+        const datos = armarAumentos(lista, catalogo, parche);
+        if (!datos.aumentos.length) throw new Error(`OP.GG no tiene aumentos del campeón ${championId}`);
+        const actualizado = new Date().toISOString();
+        await supabase.from('meta_campeon').upsert({ champion_id: championId, posicion, elo, parche, datos, actualizado });
+        return json({ estado: 'ok', datos, actualizado });
+      }
       if (rivalId !== null) {
         // ── Enfrentamiento: se prueban las formas del nombre de los dos campeones ──
         const [mios, suyos] = await Promise.all([nombresOpgg(championId), nombresOpgg(rivalId)]);

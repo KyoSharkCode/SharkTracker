@@ -32,7 +32,7 @@ test('morir con 2 niveles menos: lo dice, con el campeón y su consejo oficial d
   const c = paso(partida({ t: 600, yo: muerta, eventos: [muerte(1, 600)], rivales: { Zed: { level: 8 } } }));
   assert.equal(c.tipo, 'muerte');
   assert.equal(c.titulo, 'Consejo');
-  assert.match(c.texto, /^Peleaste con 2 niveles menos que Zed\. .*igualar el nivel con farmeo/);
+  assert.match(c.texto, /^Peleaste con 2 niveles menos que Zed\. Limpia la oleada desde lejos y recupera el nivel/);
   assert.equal(c.pie, 'Contra Zed: La Armadura es particularmente efectiva contra él.');
   assert.deepEqual(c.campeon, { nombre: 'Zed', clave: 'Zed' });
   assert.equal(c.segundos, 16);
@@ -82,7 +82,7 @@ test('perder la torre de tu línea: el consejo sale una vez; la de otra línea, 
   assert.equal(paso(partida({ t: 710, eventos: [torre(1, 709, 'Turret_T1_L_03_A')] })), null); // la de arriba: no es tu línea
   const c = paso(partida({ t: 730, eventos: [torre(1, 709, 'Turret_T1_L_03_A'), torre(2, 729, 'Turret_T1_C_05_A')] }));
   assert.equal(c.tipo, 'partida');
-  assert.match(c.texto, /^Perdiste una torre de tu línea\. Eso le da espacio al rival para rotar/);
+  assert.match(c.texto, /^Perdiste una torre de mid\. Por el centro el rival entra a los dos lados de tu jungla/);
   const otra = [torre(1, 709, 'Turret_T1_L_03_A'), torre(2, 729, 'Turret_T1_C_05_A'), torre(3, 900, 'Turret_T1_C_04_A')];
   assert.equal(paso(partida({ t: 901, eventos: otra })), null);
 });
@@ -114,4 +114,117 @@ test('solo en la Grieta', () => {
   const paso = sesion();
   paso(partida({ t: 590, modo: 'ARAM', mapa: 12 }));
   assert.equal(paso(partida({ t: 600, modo: 'ARAM', mapa: 12, yo: muerta, eventos: [muerte(1, 600)], rivales: { Zed: { level: 9 } } })), null);
+});
+
+// ── Por rol: el hecho es el mismo, lo que conviene hacer cambia ──
+const torre = (id, t, nombre) => ({ EventID: id, EventName: 'TurretKilled', EventTime: t, TurretKilled: nombre, KillerName: 'Zed' });
+const alMorirDe = (rol, extra = {}) => {
+  const paso = sesion();
+  paso(partida({ t: 590, yo: { position: rol } }));
+  return paso(partida({ t: 600, yo: { ...muerta, position: rol }, eventos: [muerte(1, 600)], ...extra }));
+};
+
+test('morir con niveles de menos: cada rol recibe su consejo', () => {
+  const zed8 = { rivales: { Zed: { level: 8 } } };
+  assert.match(alMorirDe('TOP', zed8).texto, /2 niveles menos que Zed\. En top un nivel decide el intercambio/);
+  assert.match(alMorirDe('MIDDLE', zed8).texto, /2 niveles menos que Zed\. Limpia la oleada desde lejos y recupera el nivel/);
+  assert.match(alMorirDe('JUNGLE', zed8).texto, /2 niveles menos que Zed\. Vuelve a tus campamentos/);
+  assert.match(alMorirDe('BOTTOM', zed8).texto, /2 niveles menos que Zed\. Farmea con calma y pelea solo con tu soporte al lado/);
+  // Un rol que no existe o un modo sin roles: el texto de siempre.
+  assert.match(alMorirDe('NONE', zed8).texto, /céntrate en igualar el nivel con farmeo/);
+  assert.match(alMorirDe('', zed8).texto, /céntrate en igualar el nivel con farmeo/);
+});
+
+test('soporte: ir 2 niveles por debajo es normal, la regla pesa a partir de 3 y no le pide farmear', () => {
+  const dos = alMorirDe('UTILITY', { rivales: { Zed: { level: 8 } } });
+  assert.equal(dos.regla, 'oficial');
+  const tres = alMorirDe('UTILITY', { rivales: { Zed: { level: 9 } } });
+  assert.equal(tres.regla, 'nivel');
+  assert.match(tres.texto, /3 niveles menos que Zed\. Como soporte vas a ir por debajo en nivel: no le des la pelea a solas/);
+  assert.doesNotMatch(tres.texto, /farme/);
+});
+
+test('las demás razones de una muerte también cambian con el rol', () => {
+  const solos = { aliados: { isDead: true } };
+  assert.match(alMorirDe('JUNGLE', solos).texto, /contra 3 rivales\. Con menos gente viva no se disputa el objetivo/);
+  assert.match(alMorirDe('UTILITY', solos).texto, /tu trabajo es sacar a tu tirador de ahí/);
+  assert.match(alMorirDe('MIDDLE', solos).texto, /limpia la oleada de mid bajo tu torre/);
+  assert.match(alMorirDe('TOP', solos).texto, /no bajes a esa pelea/);
+  assert.match(alMorirDe('', solos).texto, /conviene soltar la zona y esperar a que reaparezcan/);
+  assert.match(alMorirDe('TOP', { oro: 1400 }).texto, /En top el viaje a base es largo/);
+  assert.match(alMorirDe('MIDDLE', { oro: 1400 }).texto, /En mid la base queda cerca/);
+
+  assert.match(alMorirDe('JUNGLE', { oro: 1400 }).texto, /1400 de oro sin gastar.*vuelve a base entre campamentos/);
+  assert.match(alMorirDe('UTILITY', { oro: 1400 }).texto, /ese oro también es visión/);
+
+  const cerca = (rol) => { const paso = sesion(); paso(partida({ t: 250, yo: { position: rol } })); return paso(partida({ t: 260, yo: { ...muerta, position: rol }, eventos: [muerte(1, 260)] })).texto; };
+  assert.match(cerca('JUNGLE'), /que salga Dragón: tu equipo llega con uno menos\. Sin ti no hay Castigo/);
+  assert.match(cerca('UTILITY'), /es para poner y limpiar visión con tu equipo cerca/);
+  assert.match(cerca('TOP'), /empieza a bajar con tiempo: desde top, llegar tarde es llegar a solas/);
+  assert.match(cerca('MIDDLE'), /empuja mid y muévete con tu jungla/);
+  assert.match(cerca('BOTTOM'), /llega junto a tu soporte, no por delante/);
+  assert.match(cerca(''), /se juega a no morir: empuja tu oleada y llega con tiempo/);
+
+  const tercera = (rol) => {
+    const paso = sesion();
+    const yo = { ...muerta, position: rol };
+    paso(partida({ t: 590, yo: { position: rol } }));
+    paso(partida({ t: 600, yo, eventos: [muerte(1, 600)] }));
+    paso(partida({ t: 700, yo, eventos: [muerte(1, 600), muerte(2, 700)] }));
+    return paso(partida({ t: 800, yo, eventos: [muerte(1, 600), muerte(2, 700), muerte(3, 800)] })).texto;
+  };
+  assert.match(tercera('TOP'), /^Zed ya te mató tres veces\. Deja de intercambiar con él/);
+  assert.match(tercera('JUNGLE'), /^Zed ya te mató tres veces\. Evita su lado del mapa/);
+  assert.match(tercera('UTILITY'), /^Zed ya te mató tres veces\. No vayas a solas a poner visión/);
+});
+
+test('jungla: no tiene línea, pero cada torre de su equipo que cae le abre un lado de la jungla', () => {
+  const paso = sesion();
+  const yo = { position: 'JUNGLE' };
+  paso(partida({ t: 700, yo }));
+  const a = paso(partida({ t: 710, yo, eventos: [torre(1, 709, 'Turret_T1_L_03_A')] }));
+  assert.match(a.texto, /^Tu equipo perdió una torre de top\. Por ahí el rival entra más fácil a tu jungla/);
+  // Otra de la misma línea no repite; la de otra línea sí avisa (pasado el tiempo entre consejos).
+  const dos = [torre(1, 709, 'Turret_T1_L_03_A'), torre(2, 800, 'Turret_T1_L_02_A')];
+  assert.equal(paso(partida({ t: 801, yo, eventos: dos })), null);
+  const tres = [...dos, torre(3, 900, 'Turret_T1_R_03_A')];
+  assert.match(paso(partida({ t: 901, yo, eventos: tres })).texto, /perdió una torre de bot/);
+  // La primera torre rival que cae: una sola vez.
+  const cuatro = [...tres, torre(4, 1000, 'Turret_T2_C_05_A')];
+  assert.match(paso(partida({ t: 1001, yo, eventos: cuatro })).texto, /^Cayó una torre rival de mid\. Su jungla de ese lado queda abierta/);
+  assert.equal(paso(partida({ t: 1100, yo, eventos: [...cuatro, torre(5, 1099, 'Turret_T2_L_03_A')] })), null);
+});
+
+test('torre de tu línea: el soporte y el top reciben su versión', () => {
+  let paso = sesion();
+  let yo = { position: 'UTILITY' };
+  paso(partida({ t: 700, yo }));
+  assert.match(paso(partida({ t: 710, yo, eventos: [torre(1, 709, 'Turret_T1_R_03_A')] })).texto, /^Perdieron una torre de tu línea\..*no avances sin tu tirador/);
+  assert.match(paso(partida({ t: 800, yo, eventos: [torre(1, 709, 'Turret_T1_R_03_A'), torre(2, 799, 'Turret_T2_R_03_A')] })).texto, /^Tiraron la torre de tu línea\..*ve con tu tirador a mid/);
+
+  paso = sesion();
+  yo = { position: 'TOP' };
+  paso(partida({ t: 700, yo }));
+  assert.match(paso(partida({ t: 710, yo, eventos: [torre(1, 709, 'Turret_T2_L_03_A')] })).texto, /^Tiraste la torre de tu línea\. Puedes seguir presionando ese lado/);
+});
+
+test('en partida: ventaja numérica, oro y farmeo según el rol', () => {
+  const muertos = { Zed: { isDead: true }, Lux: { isDead: true }, Darius: { isDead: true } };
+  let paso = sesion();
+  paso(partida({ t: 700, yo: { position: 'JUNGLE' } }));
+  assert.match(paso(partida({ t: 701, yo: { position: 'JUNGLE' }, rivales: muertos })).texto, /es la ventana para ir por Dragón\. Márcalo y empieza ya/);
+
+  const compra = { objetivo: { nombre: 'Redención', falta: 0 }, componente: null };
+  const oroDe = (rol) => { const p = sesion(); p(partida({ t: 700, oro: 2300, yo: { position: rol } }), { siguiente: compra }); return p(partida({ t: 761, oro: 2350, yo: { position: rol } }), { siguiente: compra }).texto; };
+  assert.match(oroDe('JUNGLE'), /te alcanza para Redención\. Cuando termines el campamento, vuelve a base: ese oro/);
+  assert.match(oroDe('UTILITY'), /Cuando tu tirador esté a salvo o también vuelva, ve a base: ese oro/);
+  assert.match(oroDe('BOTTOM'), /Si la oleada lo permite, vuelve a base: ese oro/);
+});
+
+test('farmeo por debajo de la referencia: la jungla oye de campamentos y las líneas de su oleada; el soporte, nada', () => {
+  const estado = { objetivos: [], rendimiento: { division: 'Platino', metricas: [{ clave: 'cs', valor: 5.1, referencia: 6.8, arriba: false }] } };
+  const en = (rol) => crearConsejos().procesar(partida({ t: 601, yo: { position: rol } }), estado)?.texto ?? null;
+  assert.match(en('JUNGLE'), /^Minuto 10: vas en 5\.1 de CS por minuto y la referencia de Platino es 6\.8\. Entre ganks, no dejes campamentos sin limpiar/);
+  assert.match(en('MIDDLE'), /Entre jugadas, vuelve a tu línea a recoger la oleada/);
+  assert.equal(en('UTILITY'), null);
 });
