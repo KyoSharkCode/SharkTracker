@@ -54,7 +54,7 @@ Tan útil y completo como OP.GG, Porofessor o League of Graphs, pero con dos dif
 
 ## Capabilities and Constraints
 
-- **Web:** ranking, podio, perfil, detalle de partida, partida en vivo, estadísticas, versus, retos, tienda, rewind, overlay de OBS, login con Discord y panel de admin.
+- **Web** (menú desde dic 2026: Ranking, En vivo, Reto actual, Pickems, Tienda y App): ranking, podio, perfil, detalle de partida, partida en vivo, retos, Pickems, tienda, overlay de OBS, login con Discord y panel de admin. Estadísticas, Versus, SoloQ Rewind y el enlace al Salón de la fama se quitaron en dic 2026.
 - **App:**
   - Mi Perfil, En Vivo (selección de campeón y en partida), Meta y Tu build, overlay por mapa, Ajustes (apariencia y notificaciones);
   - motor de clips en curso (fase C0).

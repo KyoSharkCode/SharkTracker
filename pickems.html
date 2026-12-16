@@ -368,6 +368,36 @@
   .intro-hub .stage-prog .track i{animation:fill 900ms var(--ease-out) 250ms backwards;}
   @keyframes fill{ from{transform:scaleX(0);} }
 
+  /* Cierre del torneo: campeón y podio del grupo (cuando ya se jugó todo) */
+  #final:empty{display:none;}
+  .final{position:relative; overflow:hidden; isolation:isolate; margin-bottom:22px; padding:26px 26px 24px; border-radius:18px; background:var(--panel); border:1px solid rgba(169,139,255,.4);}
+  .final-bg{position:absolute; inset:0; z-index:-2; background-size:cover; opacity:.22;}
+  .final::after{content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(8,32,44,.97) 0%, rgba(8,32,44,.82) 55%, rgba(8,32,44,.6) 100%);}
+  .final-head h2{margin:12px 0 6px; font-family:'Unbounded',sans-serif; font-size:30px; font-weight:700; line-height:1.1; text-transform:uppercase;}
+  .final-head p{margin:0; max-width:560px; font-size:14.5px; color:var(--text-dim);}
+  .final-head p b{color:var(--text);}
+  .final-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:16px; margin-top:22px;}
+  .final-box{padding:16px 18px; border-radius:14px; background:rgba(5,24,35,.72); border:1px solid var(--border);}
+  .final-box > small{display:block; margin-bottom:12px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--text-faint);}
+  .champ{display:flex; align-items:center; gap:16px;}
+  .champ .tlogo{width:72px; height:72px; flex-shrink:0;}
+  .champ .tlogo .code{font-size:16px;}
+  .champ b{display:block; font-family:'Unbounded',sans-serif; font-size:20px; line-height:1.2; color:var(--gold-soft);}
+  .champ span.res{display:block; margin-top:4px; font-size:13.5px; color:var(--text-dim);}
+  .champ span.res b{display:inline; font:600 13.5px var(--f-cifra); color:var(--text);}
+  .podium{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .podium li{display:flex; align-items:center; gap:12px; min-height:44px;}
+  .podium .medal{width:26px; font:700 15px var(--f-cifra); color:var(--text-faint); text-align:center;}
+  .podium li.top .medal{color:var(--gold);}
+  .podium img{width:36px; height:36px; border-radius:50%; object-fit:cover; background:var(--placeholder); border:2px solid var(--border);}
+  .podium li.top img{border-color:var(--gold);}
+  .podium a{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; color:var(--text); text-decoration:none;}
+  .podium a:hover{color:var(--accent);}
+  .podium .teeth{font-size:14px;}
+  .podium .empty{font-size:14px; color:var(--text-dim);}
+  .intro-final{animation:rise 480ms var(--ease-out) backwards;}
+  @media (max-width:700px){ .final{padding:20px 18px;} .final-head h2{font-size:24px;} .final-grid{grid-template-columns:minmax(0,1fr);} }
+
   /* Recompensas: una tabla por fase */
   .rewards{border-radius:16px; background:var(--panel); border:1px solid var(--border); overflow:hidden;}
   .rw{display:grid; grid-template-columns:minmax(150px,1.1fr) 1fr 1.3fr 1fr; gap:14px; align-items:center; padding:16px 20px; border-top:1px solid rgba(120,220,210,.07);}
@@ -554,6 +584,7 @@
   <div id="loading" class="msg" role="status">Cargando…</div>
   <div id="empty" class="msg" hidden><b>Todavía no hay Pickems</b>Cuando la admin abra unos, aparecerán aquí.<br><a href="index.html">Volver al ranking</a></div>
   <main id="hub" hidden>
+    <div id="final"></div>
     <div id="me-card"></div>
     <div id="tours"></div>
     <section>
@@ -727,8 +758,14 @@ function countParts(diff) {
            m: String(Math.floor(diff / 60000) % 60).padStart(2, '0'), s: String(Math.floor(diff / 1000) % 60).padStart(2, '0') };
 }
 
+// Vista de una fase: con todos sus resultados cargados se muestra como finalizada.
+function detailDone() {
+  if (isSwiss()) return st.teams.length > 0 && st.teams.every(t => swissStatus(t).done);
+  return st.matches.length > 0 && st.matches.every(br.hasResult);
+}
+
 function drawHero() {
-  const ev = st.ev, ph = phaseOf(ev), open = ph === 'open';
+  const ev = st.ev, ph0 = phaseOf(ev), ph = ph0 === 'closed' && detailDone() ? 'done' : ph0, open = ph === 'open';
   countdownTarget = open ? new Date(ev.locks_at).getTime() : ph === 'soon' ? new Date(ev.opens_at).getTime() : null;
   const c = countParts(Math.max(0, (countdownTarget ?? 0) - Date.now()));
   const kicker = ph === 'done' ? `<span class="kicker done">${icono('trofeo', { size: 14 })} Finalizado</span>`
@@ -1354,6 +1391,18 @@ async function loadHub() {
   drawHub();
 }
 
+// Una fase está terminada si la admin la finalizó o si ya se cargaron todos sus resultados.
+function eventDone(e) {
+  if (e.finished_at) return true;
+  if (e.kind === 'swiss') {
+    const ts = hub.teams.filter(t => t.event_id === e.id);
+    return ts.length > 0 && ts.every(t => swissStatus(t).done);
+  }
+  const ms = hub.matches.filter(m => m.event_id === e.id);
+  return ms.length > 0 && ms.every(hub.brs.get(e.id).hasResult);
+}
+const hubPhase = (e) => { const ph = phaseOf(e); return ph === 'closed' && eventDone(e) ? 'done' : ph; };
+
 // Dientes y aciertos de cada jugador en cada fase (solo aciertos del bracket; las apuestas van aparte)
 function hubScores() {
   const byPlayer = new Map();
@@ -1402,6 +1451,8 @@ function drawHub() {
       <div class="me-stats"><a href="login.html" style="text-decoration:none">${icono('enlace', { size: 22 })}<small>${st.session ? 'Vincular cuenta' : 'Iniciar sesión'}</small></a>
       <button type="button" id="hub-share">${SHARE_SVG}<small>Compartir</small></button></div></div>`);
 
+  drawFinal(scores);
+
   // Fases agrupadas por torneo, en orden de cierre
   const tours = new Map();
   for (const e of [...st.events].sort((a, b) => new Date(a.locks_at) - new Date(b.locks_at))) {
@@ -1430,8 +1481,57 @@ function drawHub() {
   hub.drawn = true;
 }
 
+// Cierre del torneo: si el último torneo ya se jugó entero y no hay otra fase abierta
+// ni por abrir, arriba va su campeón y el podio del grupo.
+function drawFinal(scores) {
+  const byLock = [...st.events].sort((a, b) => new Date(a.locks_at) - new Date(b.locks_at));
+  const tour = splitName(byLock[byLock.length - 1].name).tour;
+  const evs = byLock.filter(e => splitName(e.name).tour === tour);
+  const pending = st.events.some(e => ['soon', 'open'].includes(phaseOf(e)));
+  if (pending || !evs.every(eventDone)) { morph($('final'), ''); return; }
+
+  // Campeón: el ganador de la última serie de la última fase con bracket
+  const last = [...evs].reverse().find(e => e.kind !== 'swiss');
+  let champ = '';
+  if (last) {
+    const ms = hub.matches.filter(m => m.event_id === last.id);
+    const b = hub.brs.get(last.id);
+    const fed = new Set(ms.flatMap(m => [m.src1_match, m.src2_match]).filter(Boolean));
+    const fin = ms.filter(m => !fed.has(m.id)).sort((x, y) => (y.sort ?? 0) - (x.sort ?? 0) || y.id - x.id)[0];
+    const win = fin ? b.winner(fin) : null;
+    if (win) {
+      const lose = [b.actual(fin, 1), b.actual(fin, 2)].find(t => t !== win);
+      const sc = [fin.score1, fin.score2].sort((x, y) => y - x).join('-');
+      champ = `<div class="final-box"><small>Campeón</small><div class="champ">${logo(win)}
+        <div><b>${esc(win)}</b><span class="res">${esc(fin.label ?? 'Final')}: <b>${sc}</b>${lose ? ` a ${esc(lose)}` : ''}</span></div></div></div>`;
+    }
+  }
+
+  // Podio del grupo: dientes ganados en las fases de este torneo
+  const ids = new Set(evs.map(e => e.id));
+  const podium = [...scores.entries()].filter(([id]) => st.players.some(p => p.id === id))
+    .map(([id, r]) => { let teeth = 0; for (const [eid, x] of r.byEvent) if (ids.has(eid)) teeth += x.teeth; return [id, teeth]; })
+    .filter(([, t]) => t > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const podiumHtml = podium.length ? `<ol class="podium">${podium.map(([id, teeth], k) => { const pl = st.players.find(p => p.id === id);
+    const pos = podium.findIndex(([, t]) => t === teeth) + 1;   // empate = mismo puesto
+    return `<li${pos === 1 ? ' class="top"' : ''}><span class="medal">${pos}º</span><img loading="lazy" decoding="async" src="${iconOr1(pl.icon_id)}" alt="" onerror="${ICON_ONERROR}">
+      <a href="perfil.html?jugador=${encodeURIComponent(pl.id)}">${esc(nameOf(pl))}</a><span class="teeth">${DT()} ${fmtN(teeth)}</span></li>`; }).join('')}</ol>`
+    : '<p class="podium empty">Nadie sumó dientes en este torneo.</p>';
+
+  const bg = evs.slice().reverse().find(e => e.bg_image);
+  const first = !$('final').firstElementChild;
+  morph($('final'), `<section class="final" data-key="f${esc(tour)}" aria-labelledby="final-title">
+      ${bg ? `<span class="final-bg" aria-hidden="true" style="background-image:url('${esc(bg.bg_image)}'); background-position:${esc(bg.bg_focus ?? '50% 35%')}"></span>` : ''}
+      <div class="final-head"><span class="pill done">${icono('trofeo', { size: 13 })} Finalizado</span>
+        <h2 id="final-title">${esc(tour || 'Pickems')}</h2>
+        <p>Se jugaron todas las fases. Gracias por participar: <b>los próximos Pickems se anuncian pronto</b>. Mientras tanto, gasta tus dientes en la tienda.</p></div>
+      <div class="final-grid">${champ}<div class="final-box"><small>Podio del grupo</small>${podiumHtml}</div></div>
+    </section>`);
+  if (first && !reduced) { const f = $('final').firstElementChild; f?.classList.add('intro-final'); }
+}
+
 function stageCard(e, mine, i) {
-  const ph = phaseOf(e), br = hub.brs.get(e.id), sw = e.kind === 'swiss';
+  const ph = hubPhase(e), br = hub.brs.get(e.id), sw = e.kind === 'swiss';
   const ms = hub.matches.filter(m => m.event_id === e.id);
   const ts = hub.teams.filter(t => t.event_id === e.id);
   const total = sw ? (ts.length ? SWISS.slots.length : 0) : ms.length;   // elecciones que hay que hacer
@@ -1445,7 +1545,7 @@ function stageCard(e, mine, i) {
   const sub = ph === 'soon' ? `Apertura de las elecciones: <b>${fechaDia(e.opens_at)} – ${fechaDia(e.locks_at)}</b>`
     : ph === 'open' ? `Cierre de elecciones: <b data-countdown="${new Date(e.locks_at).getTime()}">${hubCount(new Date(e.locks_at).getTime())}</b>`
     : ph === 'closed' ? (sw ? `${played} de ${ts.length} equipos decididos` : `${played} de ${ms.length} series jugadas`)
-    : `Finalizado · ${my ? `ganaste <b>${my.teeth} ${DT()}</b>` : 'no participaste'}`;
+    : `Finalizado${!st.me ? '' : ` · ${my ? `ganaste <b>${my.teeth} ${DT()}</b>` : 'no participaste'}`}`;
   const cta = ph === 'open' ? (st.me ? (myPicks === total && total ? 'Revisar selección' : 'Realizar selección') : 'Ver elecciones')
     : ph === 'soon' ? (total ? (sw ? 'Ver equipos' : 'Ver series') : '') : 'Ver resultados';
   const teams = sw || ph === 'soon' || !ms.length ? [] : [...new Set(ms.flatMap(m => [m.team1, m.team2]).filter(Boolean))];
@@ -1484,7 +1584,7 @@ function drawRewards() {
       const sw = e.kind === 'swiss', hasTeams = hub.teams.some(t => t.event_id === e.id);
       const max = sw ? (hasTeams ? swissMax() : 0) : ms.reduce((a, m) => a + m.points, 0);
       const pts = [...new Set(ms.map(m => m.points))].sort((a, b) => a - b);
-      const ph = phaseOf(e);
+      const ph = hubPhase(e);
       const bets = ms.some(m => m.bets_enabled);
       const howMuch = sw ? `+${SWISS.adv} por clasificado, +${SWISS.bonus} por récord exacto` : `${pts.length > 1 ? `${pts[0]}–${pts[pts.length - 1]}` : pts[0]} por acierto`;
       return `<div class="rw" data-key="rw${e.id}">

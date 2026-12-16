@@ -2,7 +2,7 @@
 // Dos formas de uso, ambas con el contenido real y su esqueleto apilados en la
 // misma celda de un .sk-stack (fundido cruzado de 300 ms al llegar los datos):
 //  1) <div class="sk">…</div> junto a un contenedor que el JS rellena: el esqueleto
-//     se va cuando ese contenedor recibe sus primeros elementos (inicio, rewind).
+//     se va cuando ese contenedor recibe sus primeros elementos (inicio).
 //  2) <div class="sk" data-sk-de="main">…</div>: el esqueleto se va cuando el
 //     elemento #main se hace visible (páginas con "cargando" + <main hidden>).
 //     data-sk-error="id" → si se muestra ese aviso de error, el esqueleto se quita.
