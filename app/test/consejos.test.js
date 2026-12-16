@@ -218,13 +218,66 @@ test('en partida: ventaja numérica, oro y farmeo según el rol', () => {
   const oroDe = (rol) => { const p = sesion(); p(partida({ t: 700, oro: 2300, yo: { position: rol } }), { siguiente: compra }); return p(partida({ t: 761, oro: 2350, yo: { position: rol } }), { siguiente: compra }).texto; };
   assert.match(oroDe('JUNGLE'), /te alcanza para Redención\. Cuando termines el campamento, vuelve a base: ese oro/);
   assert.match(oroDe('UTILITY'), /Cuando tu tirador esté a salvo o también vuelva, ve a base: ese oro/);
-  assert.match(oroDe('BOTTOM'), /Si la oleada lo permite, vuelve a base: ese oro/);
+  assert.match(oroDe('BOTTOM'), /Empuja la oleada con tu soporte y vuelvan juntos a base: ese oro/);
+  assert.match(oroDe('TOP'), /Empuja la oleada contra su torre y vuelve a base: ese oro/);
+  assert.match(oroDe('MIDDLE'), /Empuja mid y vuelve a base, que te queda cerca: ese oro/);
+  assert.match(oroDe(''), /Si la oleada lo permite, vuelve a base: ese oro/);
+
+  const ventana = (rol) => { const p = sesion(); p(partida({ t: 700, yo: { position: rol } })); return p(partida({ t: 701, yo: { position: rol }, rivales: muertos })).texto; };
+  assert.match(ventana('BOTTOM'), /ir por Dragón\. Pégale a las torres ahora que nadie te amenaza/);
+  assert.match(ventana('UTILITY'), /ir por Dragón\. Acompaña a tu equipo y deja visión puesta/);
+  assert.match(ventana(''), /ir por Dragón, antes de que reaparezcan\.$/);
 });
 
-test('farmeo por debajo de la referencia: la jungla oye de campamentos y las líneas de su oleada; el soporte, nada', () => {
+test('minutos 10 y 15: farmeo para líneas y jungla, visión para el soporte', () => {
   const estado = { objetivos: [], rendimiento: { division: 'Platino', metricas: [{ clave: 'cs', valor: 5.1, referencia: 6.8, arriba: false }] } };
   const en = (rol) => crearConsejos().procesar(partida({ t: 601, yo: { position: rol } }), estado)?.texto ?? null;
   assert.match(en('JUNGLE'), /^Minuto 10: vas en 5\.1 de CS por minuto y la referencia de Platino es 6\.8\. Entre ganks, no dejes campamentos sin limpiar/);
-  assert.match(en('MIDDLE'), /Entre jugadas, vuelve a tu línea a recoger la oleada/);
-  assert.equal(en('UTILITY'), null);
+  assert.match(en('MIDDLE'), /Limpia tu oleada antes de rotar/);
+  assert.match(en('TOP'), /en top nadie recoge la oleada por ti/);
+  assert.match(en('BOTTOM'), /Tu daño sale del farmeo/);
+  assert.match(en(''), /Entre jugadas, vuelve a tu línea a recoger la oleada/);
+  assert.equal(en('UTILITY'), null); // el farmeo no es cosa del soporte
+  // Lo del soporte es la visión: mismo momento, otra métrica.
+  const conVision = (arriba) => ({ objetivos: [], rendimiento: { division: 'Platino', metricas: [{ clave: 'cs', valor: 1.0, referencia: 1.2, arriba: false }, { clave: 'vision', valor: '0.90', referencia: '1.60', arriba }] } });
+  const soporte = (arriba) => crearConsejos().procesar(partida({ t: 601, yo: { position: 'UTILITY' } }), conVision(arriba))?.texto ?? null;
+  assert.match(soporte(false), /^Minuto 10: tu visión va en 0\.90 por minuto y la referencia de Platino es 1\.60\. Usa la baratija/);
+  assert.equal(soporte(true), null);
+  assert.equal(crearConsejos().procesar(partida({ t: 601, yo: { position: 'MIDDLE' } }), { objetivos: [], rendimiento: { metricas: [{ clave: 'vision', valor: '0.2', referencia: '0.7', arriba: false }] } }), null);
+});
+
+test('objetivos y estructuras del equipo: cada rol oye lo que le toca hacer', () => {
+  const evento = (rol, e, t = 1310) => { const p = sesion(); p(partida({ t: 1300, yo: { position: rol } })); return p(partida({ t, yo: { position: rol }, eventos: [e] }))?.texto ?? null; };
+  const baronRival = { EventID: 1, EventName: 'BaronKill', EventTime: 1301, KillerName: 'Zed' };
+  const baronMio = { EventID: 1, EventName: 'BaronKill', EventTime: 1301, KillerName: 'Vi' };
+  assert.match(evento('JUNGLE', baronMio), /^Tienen el Barón: acompaña a las oleadas potenciadas en vez de irte a farmear/);
+  assert.match(evento('BOTTOM', baronMio), /^Tienen el Barón: quédate detrás de los súbditos potenciados y pégale a las torres/);
+  assert.match(evento('', baronMio), /^Tienen el Barón: agrúpense y empujen con las oleadas/);
+  assert.match(evento('UTILITY', baronRival), /^El rival tiene el Barón: quédate con quien limpia las oleadas bajo torre/);
+  assert.match(evento('TOP', baronRival), /^El rival tiene el Barón: defiende tu línea bajo torre/);
+  const inhibPerdido = { EventID: 1, EventName: 'InhibKilled', EventTime: 1301, InhibKilled: 'Barracks_T1_C1', KillerName: 'Zed' };
+  const inhibGanado = { EventID: 1, EventName: 'InhibKilled', EventTime: 1301, InhibKilled: 'Barracks_T2_C1', KillerName: 'Vi' };
+  assert.match(evento('JUNGLE', inhibPerdido), /^Perdieron un inhibidor:.*No empieces un objetivo hasta que alguien limpie esa oleada/);
+  assert.match(evento('BOTTOM', inhibPerdido), /No vayas a limpiarla a solas/);
+  assert.match(evento('UTILITY', inhibGanado), /^Tiraron un inhibidor:.*pon visión en Barón o Dragón/);
+  assert.match(evento('', inhibGanado), /Es buen momento para ir en grupo por Barón o Dragón\.$/);
+});
+
+test('ningún texto por rol queda con huecos: cada regla de muerte da un consejo distinto a cada rol', () => {
+  const roles = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
+  const casos = {
+    nivel: { rivales: { Zed: { level: 9 } } },
+    numeros: { aliados: { isDead: true } },
+    oro: { oro: 1400 },
+  };
+  for (const [regla, extra] of Object.entries(casos)) {
+    const textos = roles.map((r) => alMorirDe(r, extra));
+    for (const c of textos) assert.equal(c.regla, regla);
+    assert.equal(new Set(textos.map((c) => c.texto)).size, roles.length, `${regla}: hay roles que comparten texto`);
+    for (const c of textos) assert.doesNotMatch(c.texto, /undefined|—/);
+  }
+  // Te mató una torre.
+  const torreMata = roles.map((rol) => { const p = sesion(); p(partida({ t: 590, yo: { position: rol } })); return p(partida({ t: 600, yo: { ...muerta, position: rol }, eventos: [muerte(1, 600, 'Turret_T2_C_05_A')] })).texto; });
+  assert.equal(new Set(torreMata).size, roles.length);
+  for (const t of torreMata) assert.match(t, /^Te mató una torre\. /);
 });

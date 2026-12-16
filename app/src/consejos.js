@@ -138,6 +138,9 @@ function crearConsejos() {
       })}`],
       ['torre', !asesino && /turret/i.test(e.KillerName ?? ''), () => `Te mató una torre. ${segun(rol, {
         otro: 'Sin tu oleada delante, la torre te apunta a ti: entra solo cuando tus súbditos estén recibiendo los golpes.',
+        TOP: 'En top la oleada tarda en llegar: si entras sin súbditos delante, la torre te apunta a ti. Espera a que choque la oleada.',
+        MIDDLE: 'En mid entra solo con tu oleada recibiendo los golpes, y sal antes de que se acabe.',
+        BOTTOM: 'Bajo torre caes antes que nadie: deja que entren primero tu soporte o tu oleada y pega desde el borde.',
         JUNGLE: 'Al gankear, entra bajo torre solo si la oleada aliada ya está ahí o si la kill es segura y tienes cómo salir.',
         UTILITY: 'Si inicias bajo torre, los golpes los recibes tú: hazlo solo con la oleada delante y tu tirador listo para seguirte.',
       })}`],
@@ -180,12 +183,14 @@ function crearConsejos() {
           otro: 'Perdiste una torre de tu línea. Eso le da espacio al rival para rotar: mantente pendiente de tus compañeros para apoyarlos y no avances sin visión.',
           TOP: 'Perdiste una torre de tu línea. Ahora la línea es más larga y te pueden cortar el paso: farmea más cerca de tu siguiente torre y con visión en el río.',
           MIDDLE: 'Perdiste una torre de mid. Por el centro el rival entra a los dos lados de tu jungla: pon visión en las entradas y no avances sin saber dónde están.',
+          BOTTOM: 'Perdiste una torre de tu línea. Abajo ya no hay dónde farmear a salvo: cambia de línea con tu soporte o farmea donde tu equipo tenga visión.',
           UTILITY: 'Perdieron una torre de tu línea. El rival ya puede rotar y entrar a tu jungla: pon la visión más atrás y no avances sin tu tirador.',
         }))
         : una('torre-ganada', segun(rol, {
           otro: 'Tiraste la torre de tu línea. Ya no hace falta quedarse empujando ahí: lleva esa presión a otra línea o al siguiente objetivo.',
           TOP: 'Tiraste la torre de tu línea. Puedes seguir presionando ese lado para atraer rivales, o rotar al objetivo si tu equipo va a pelear.',
           MIDDLE: 'Tiraste la torre de mid. Con el centro abierto rotas más rápido a los dos lados: acompaña a tu jungla al siguiente objetivo.',
+          BOTTOM: 'Tiraste la torre de tu línea. Ya no hace falta quedarse abajo: sube a mid con tu soporte, que hay más oro y quedas cerca de los objetivos.',
           UTILITY: 'Tiraron la torre de tu línea. Ya no hace falta quedarse abajo: ve con tu tirador a mid y pon visión hacia el siguiente objetivo.',
         }));
     }
@@ -193,8 +198,22 @@ function crearConsejos() {
       const s = estructura(e.InhibKilled);
       if (!s) return null;
       return s.team === yo.team
-        ? una(`inhib-perdido-${e.EventID}`, 'Perdieron un inhibidor: los supersúbditos van a empujar esa línea solos. Alguien tiene que limpiarla antes de salir a pelear por objetivos.')
-        : una(`inhib-ganado-${e.EventID}`, 'Tiraron un inhibidor: los supersúbditos presionan por ustedes. Es buen momento para ir en grupo por Barón o Dragón.');
+        ? una(`inhib-perdido-${e.EventID}`, `Perdieron un inhibidor: los supersúbditos van a empujar esa línea solos. ${segun(yo.position, {
+          otro: 'Alguien tiene que limpiarla antes de salir a pelear por objetivos.',
+          TOP: 'Suele tocarle a quien juega una línea lateral: límpiala tú antes de que el equipo salga a pelear.',
+          JUNGLE: 'No empieces un objetivo hasta que alguien limpie esa oleada, o entran a la base mientras pelean.',
+          MIDDLE: 'Si limpias oleadas rápido, frénalos tú antes de que tu equipo salga a pelear por objetivos.',
+          BOTTOM: 'No vayas a limpiarla a solas sin saber dónde está el rival: hazlo con tu soporte o cerca de tu equipo.',
+          UTILITY: 'Pon visión en esa entrada a la base y quédate con quien vaya a limpiarla.',
+        })}`)
+        : una(`inhib-ganado-${e.EventID}`, `Tiraron un inhibidor: los supersúbditos presionan por ustedes. ${segun(yo.position, {
+          otro: 'Es buen momento para ir en grupo por Barón o Dragón.',
+          TOP: 'Mientras el rival limpia esa línea, presiona la del otro lado o baja con tu equipo al objetivo.',
+          JUNGLE: 'El rival tiene que elegir entre defender y disputar: marca Barón o Dragón y ve con tu equipo.',
+          MIDDLE: 'Empuja mid a la vez y ve con tu equipo por Barón o Dragón.',
+          BOTTOM: 'No hace falta arriesgarse a seguir empujando: ve en grupo por Barón o Dragón.',
+          UTILITY: 'Mientras el rival limpia, pon visión en Barón o Dragón para ir en grupo.',
+        })}`);
     }
     if (e.EventName === 'DragonKill' && e.DragonType !== 'Elder') {
       const team = equipoDe(e.KillerName);
@@ -205,11 +224,17 @@ function crearConsejos() {
         return mio
           ? una('alma-cerca', `Tu equipo lleva 3 dragones: el siguiente les da el alma. ${segun(yo.position, {
             otro: 'Vale la pena llegar todos y con visión puesta antes de que salga.',
+            TOP: 'Empieza a bajar un minuto antes: ese dragón vale más que una oleada en top.',
+            MIDDLE: 'Empuja mid un minuto antes y llega primero al río con tu jungla.',
+            BOTTOM: 'Empuja tu oleada un minuto antes para tener el río controlado cuando salga.',
             JUNGLE: 'Llega con el Castigo listo y pide visión un minuto antes de que salga.',
             UTILITY: 'Empieza a poner y limpiar visión ahí un minuto antes de que salga, con tu equipo cerca.',
           })}`)
           : una('alma-rival-cerca', `El rival lleva 3 dragones: con el siguiente consigue el alma. ${segun(yo.position, {
             otro: 'Ese dragón se disputa con todo el equipo o se cambia por otro objetivo, no se regala.',
+            TOP: 'Baja con tiempo para disputarlo; si tu equipo no puede pelearlo, llévate torres en top a cambio.',
+            MIDDLE: 'Empuja mid y llega antes al río: si tu equipo llega tarde, ese dragón ya es suyo.',
+            BOTTOM: 'No pierdan el río de abajo: empuja la oleada y espera a tu equipo antes de entrar.',
             JUNGLE: 'Ese dragón se disputa con todo el equipo: llega antes y con el Castigo listo, o cámbialo por otro objetivo.',
             UTILITY: 'Ese dragón se disputa con todo el equipo: deja la visión puesta antes de que salga, o cámbienlo por otro objetivo.',
           })}`);
@@ -220,8 +245,21 @@ function crearConsejos() {
       const team = equipoDe(e.KillerName);
       if (!team) return null;
       return team === yo.team
-        ? una(`baron-${e.EventID}`, 'Tienen el Barón: agrúpense y empujen con las oleadas mientras dure. Peleen solo donde haya súbditos potenciados delante.')
-        : una(`baron-rival-${e.EventID}`, 'El rival tiene el Barón: limpien oleadas bajo torre y no peleen en campo abierto hasta que se le acabe.');
+        ? una(`baron-${e.EventID}`, `Tienen el Barón: ${segun(yo.position, {
+          otro: 'agrúpense y empujen con las oleadas mientras dure. Peleen solo donde haya súbditos potenciados delante.',
+          TOP: 'empuja una línea lateral con los súbditos potenciados mientras tu equipo presiona otra. No es momento de farmear jungla.',
+          JUNGLE: 'acompaña a las oleadas potenciadas en vez de irte a farmear: el Barón dura poco y se cobra en torres.',
+          BOTTOM: 'quédate detrás de los súbditos potenciados y pégale a las torres: es tu momento de cobrar el Barón.',
+          UTILITY: 've con el grupo que empuja y pon visión por delante de la oleada, para que no los sorprendan por los lados.',
+        })}`)
+        : una(`baron-rival-${e.EventID}`, `El rival tiene el Barón: ${segun(yo.position, {
+          otro: 'limpien oleadas bajo torre y no peleen en campo abierto hasta que se le acabe.',
+          TOP: 'defiende tu línea bajo torre y limpia la oleada potenciada. No salgas a pelear hasta que se le acabe.',
+          JUNGLE: 'ayuda a limpiar la línea más apurada y no disputes nada en su lado del mapa hasta que se le acabe.',
+          MIDDLE: 'limpia las oleadas potenciadas desde lejos, bajo torre, y no pelees en campo abierto hasta que se le acabe.',
+          BOTTOM: 'limpia las oleadas bajo torre y desde atrás: si te atrapan en campo abierto, pierden la torre y a ti.',
+          UTILITY: 'quédate con quien limpia las oleadas bajo torre y pon la visión cerca de la base, no lejos.',
+        })}`);
     }
     return null;
   }
@@ -239,15 +277,24 @@ function crearConsejos() {
     const compro = oroAntes !== null && oroAntes - oro >= T.gasto;
     if (compro && ['UTILITY', 'JUNGLE'].includes(yo.position) && oro >= 75 && t >= 300 && hace('ward') >= 240
       && !(yo.items ?? []).some((i) => Number(i.itemID) === 2055)) {
-      return { id: 'ward', texto: `Te quedan ${oro} de oro y sales de base sin ward de control. Por 75 de oro llevas visión para el siguiente objetivo.` };
+      return { id: 'ward', texto: `Te quedan ${oro} de oro y sales de base sin ward de control. ${segun(yo.position, {
+        otro: 'Por 75 de oro llevas visión para el siguiente objetivo.',
+        JUNGLE: 'Por 75 de oro proteges una entrada a tu jungla o el siguiente objetivo.',
+      })}` };
     }
     // Ventaja numérica: varios rivales muertos y tú con vida.
     if (!yo.isDead && muertosRival - muertosEquipo >= T.ventaja && hace('ventaja') >= T.ventajaCada) {
       const libre = (estado?.objetivos ?? []).find((o) => o.falta <= 0);
-      const jungla = yo.position === 'JUNGLE' && libre;
-      return { id: 'ventaja', texto: jungla
-        ? `Hay ${muertosRival} rivales muertos: es la ventana para ir por ${libre.nombre}. Márcalo y empieza ya, antes de que reaparezcan.`
-        : `Hay ${muertosRival} rivales muertos: es la ventana para ${libre ? `ir por ${libre.nombre}` : 'tirar torres'}, antes de que reaparezcan.` };
+      const que = libre ? `ir por ${libre.nombre}` : 'tirar torres';
+      const cierre = segun(yo.position, {
+        otro: ', antes de que reaparezcan.',
+        TOP: '. Empuja tu línea o baja con el equipo, pero no te quedes farmeando.',
+        JUNGLE: libre ? '. Márcalo y empieza ya, antes de que reaparezcan.' : '. Ve con tu equipo a las torres o entra a su jungla, antes de que reaparezcan.',
+        MIDDLE: '. Empuja mid y muévete con tu equipo antes de que reaparezcan.',
+        BOTTOM: '. Pégale a las torres ahora que nadie te amenaza.',
+        UTILITY: '. Acompaña a tu equipo y deja visión puesta para cuando reaparezcan.',
+      });
+      return { id: 'ventaja', texto: `Hay ${muertosRival} rivales muertos: es la ventana para ${que}${cierre}` };
     }
     // Oro acumulado: llevas un rato pudiendo comprar.
     const alcanza = siguiente?.objetivo ? siguiente.objetivo.falta === 0 : oro >= T.oro;
@@ -256,6 +303,9 @@ function crearConsejos() {
       const que = siguiente?.objetivo ? `te alcanza para ${siguiente.objetivo.nombre}` : 'es un objeto entero';
       const cuando = segun(yo.position, {
         otro: 'Si la oleada lo permite, vuelve a base',
+        TOP: 'Empuja la oleada contra su torre y vuelve a base',
+        MIDDLE: 'Empuja mid y vuelve a base, que te queda cerca',
+        BOTTOM: 'Empuja la oleada con tu soporte y vuelvan juntos a base',
         JUNGLE: 'Cuando termines el campamento, vuelve a base',
         UTILITY: 'Cuando tu tirador esté a salvo o también vuelva, ve a base',
       });
@@ -267,8 +317,16 @@ function crearConsejos() {
     if (control && yo.position !== 'UTILITY' && cs?.arriba === false) {
       return { id: `farmeo-${control}`, unica: true, texto: `Minuto ${control / 60}: vas en ${cs.valor} de CS por minuto y la referencia de ${estado.rendimiento.division ?? 'tu división'} es ${cs.referencia}. ${segun(yo.position, {
         otro: 'Entre jugadas, vuelve a tu línea a recoger la oleada antes de rotar otra vez.',
+        TOP: 'Entre jugadas, vuelve a tu línea: en top nadie recoge la oleada por ti.',
         JUNGLE: 'Entre ganks, no dejes campamentos sin limpiar: que siempre haya uno reapareciendo.',
+        MIDDLE: 'Limpia tu oleada antes de rotar: no pierdes súbditos y además llegas primero.',
+        BOTTOM: 'Tu daño sale del farmeo: no dejes oleadas por ir a peleas que no cambian nada.',
       })}` };
+    }
+    // El soporte no farmea: lo suyo es la visión, en los mismos minutos.
+    const vision = estado?.rendimiento?.metricas?.find((m) => m.clave === 'vision');
+    if (control && yo.position === 'UTILITY' && vision?.arriba === false) {
+      return { id: `farmeo-${control}`, unica: true, texto: `Minuto ${control / 60}: tu visión va en ${vision.valor} por minuto y la referencia de ${estado.rendimiento.division ?? 'tu división'} es ${vision.referencia}. Usa la baratija cada vez que esté lista y lleva siempre un ward de control.` };
     }
     return null;
   }

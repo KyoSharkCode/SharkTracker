@@ -81,7 +81,8 @@ los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
 - **Consejos**: una tarjeta a la izquierda que reacciona a tu partida. Al morir te dice qué pasó (te llevaban
   niveles, peleaste con menos gente, tenías oro sin gastar) y cómo jugar contra quien te mató; también avisa si
   cae la torre de tu línea, si llevas oro encima o si hay ventana para un objetivo. El consejo cambia según tu
-  rol: no le dice lo mismo a un soporte, a una jungla o a quien juega una línea. Se apaga en Ajustes → Overlay
+  rol: no le dice lo mismo a un soporte, a una jungla o a quien juega una línea. Todos los campeones tienen
+  ya su consejo de "cómo jugar contra", también los más nuevos. Se apaga en Ajustes → Overlay
   y se mueve con "Reposicionar elementos".
 
 - **Clips, limpiar**: "Borrar no favoritos" (arriba, en Clips) borra de una vez todo lo que no marcaste con ★, de
