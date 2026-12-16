@@ -511,7 +511,8 @@ function cargarConsejosCampeones() {
     res.on('end', () => {
       try {
         const data = JSON.parse(body).data ?? {};
-        consejosCampeones = Object.fromEntries(Object.entries(data).map(([id, c]) => [id, (c.enemytips ?? []).filter((x) => typeof x === 'string' && x.length <= 260)]));
+        // A los campeones sin consejo oficial (los más nuevos) se les ponen los propios (consejos-rivales.js).
+        consejosCampeones = consejosRivales.completar(Object.fromEntries(Object.entries(data).map(([id, c]) => [id, (c.enemytips ?? []).filter((x) => typeof x === 'string' && x.length <= 260)])));
       } catch { /* sin consejos oficiales */ }
     });
   }).on('error', () => { /* sin consejos oficiales */ });
@@ -637,7 +638,7 @@ function startOverlay() {
     const estado = estadoPartida.actualizar(res.data);
     overlayWindow.webContents.send('overlay:state', { ...estado, ddVersion, misObjetos, siguiente, habilidad });
     // Consejos en pantalla (reglas, sin IA): la tarjeta de la izquierda.
-    const consejo = motorConsejos?.procesar(res.data, estado, { tips: consejosCampeones ?? {}, siguiente });
+    const consejo = motorConsejos?.procesar(res.data, estado, { tips: consejosCampeones ?? consejosRivales.PROPIOS, siguiente });
     if (consejo) overlayWindow.webContents.send('overlay:consejo', consejo);
     avisarPartidaApp({ misObjetos, siguiente });
   }, 1000);
@@ -751,6 +752,7 @@ ipcMain.handle('perfil:cache', () => perfil.leerCache());
 // ── Meta (tier list de Supabase + ficha de cada campeón vía la Edge Function "meta") ──
 const meta = require('./meta');
 const { esAramCaos } = require('./aumentos');
+const consejosRivales = require('./consejos-rivales');
 ipcMain.handle('meta:tier', () => meta.cargarTier());
 ipcMain.handle('meta:campeon', (_e, championId, posicion) => meta.cargarCampeon(championId, posicion));
 ipcMain.handle('meta:matchup', (_e, championId, posicion, rivalId) => meta.cargarMatchup(championId, posicion, rivalId).catch(() => ({ estado: 'error' })));

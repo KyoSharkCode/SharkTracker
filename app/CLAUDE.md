@@ -193,6 +193,7 @@ app/
     plan.js              → plan de partida con IA: opciones reales y validación de la respuesta (sin Electron)
     aumentos.js          → ARAM Caos: lista de aumentos más elegidos y validación de lo que marca la IA (sin Electron)
     consejos.js          → tarjeta de consejos: reglas que reaccionan a la partida (sin IA, sin Electron)
+    consejos-rivales.js  → consejos "contra" de los campeones sin consejo oficial (archivo fijo, sin Electron)
     meta.js              → Meta: catálogos de DDragon y llamadas a la Edge Function `meta`
     build-adaptada.js    → build contra el equipo rival y "siguiente compra" (sin Electron, se prueba en Node)
     editor/              → ventana "Reposicionar elementos" (pantalla emulada del juego)
@@ -659,6 +660,23 @@ Decisiones de Alex (oct 2026).
   - Renombrar/favorito/mostrar/borrar salen de `crearControles` (los usan el visor y la timeline). Al refrescar la
     galería (miniaturas nuevas, favorito…) la timeline se actualiza sin cortar el video; al cambiar de sección se pausa.
 
+## Modo mantenimiento (desde el 16/12/2026)
+
+Kyo: "el hype se ha perdido con el tiempo, me gustaría simplificar más las cosas". La app se da por terminada:
+**sin funciones nuevas**; solo se arregla lo que rompa un parche del juego. No se borra nada de lo que funciona.
+Qué revisar cuando se retome o cambie la temporada:
+- **Campeón nuevo o rework**: `src/consejos-rivales.js` (si Data Dragon no trae `enemytips`) y las listas
+  `CURAN` / `CONTROL` de `build-adaptada.js`.
+- **Objetivos y tiempos**: `TIEMPOS` de `game-state.js` (Barón, dragones, inhibidores, Vacuolarvas) y `T` de
+  `consejos.js`.
+- **Fuentes externas**: OP.GG (formato del MCP y nombres de herramientas), CommunityDragon
+  (`cherry-augments.json`), Data Dragon y la key de Riot. Si algo deja de salir, empezar por
+  Ajustes → Cuenta → Diagnóstico → "Abrir registro".
+- **IA**: modelo y precios en `plan-partida/index.ts` (`MODELO`, `PRECIO`), y el gasto real en la Console.
+- **Ideas sin fecha**: estilo con la línea de tiempo de Riot, contexto visual para los consejos, interruptor
+  propio de los aumentos en el overlay, escalado de la calidad de los clips, "Versiones temáticas".
+- **Fuera del código**: declarar las funciones nuevas en el portal de desarrolladores de Riot.
+
 ## v1.0.5 (nov 2026): aumentos de ARAM Caos y consejos por rol
 
 Los consejos por rol están en "Consejos en pantalla" (más abajo). Lo de aumentos:
@@ -798,6 +816,20 @@ notificaciones acorde a la partida, como los consejos de Overwatch al morir". **
     haber nada de campamentos vivos, rutas ni ganks: la API local no da esos datos.
 - **Consejos oficiales**: `enemytips` de Data Dragon (`championFull.json` es_MX, una vez por sesión, main.js
   `cargarConsejosCampeones`). 147 de 173 campeones los traen (los más nuevos no: Yone, Viego, Ambessa…).
+- **Consejos por rival propios** (16/12/2026, `src/consejos-rivales.js`, con prueba): los 26 campeones sin
+  consejo oficial tienen 3 cada uno, en un **archivo fijo**. Decisión de Kyo: nada de IA en cada partida para
+  esto ("así lo hace Porofessor"). Se escribieron una vez a partir de la descripción oficial de las
+  habilidades (Data Dragon 16.24) y Kyo los revisa; `completar()` los pone solo donde Riot no trae ninguno
+  (si Riot publica los suyos, mandan los de Riot). **Si sale un campeón nuevo o un rework, se edita ese archivo.**
+  Locke es posterior a lo que sabe el modelo que los escribió: sus consejos salen solo de la descripción de su kit.
+- **Segunda pasada por rol** (16/12/2026, pedido de Kyo: "más distintivo para cada situación de rol"): ya no
+  queda ninguna regla con texto compartido entre los cinco roles. Se sumaron variantes en "te mató una torre",
+  torre perdida y tirada (ADC), inhibidor, 3.er dragón, Barón, ventaja numérica, oro acumulado, ward y farmeo.
+  Nuevo: el **soporte** recibe a los minutos 10 y 15 el aviso de **visión** por debajo de la referencia (la
+  métrica `vision` de "Tu rendimiento"), en lugar del de farmeo. La prueba comprueba que cada regla de muerte
+  da un texto distinto a cada rol.
+- **La IA se queda donde está** (Kyo, 16/12/2026): plan de partida y aumentos de ARAM Caos. Los consejos en
+  partida siguen siendo reglas, sin IA.
 - **Excepción aprobada por Kyo a "nunca campeones rivales"**: la tarjeta nombra a quien te mató y usa su nivel
   (lo enseña el marcador). No rastrea a nadie. 
 
@@ -825,8 +857,8 @@ Decisión de Kyo (27/11/2026): la IA va donde hay tiempo para leer y datos que c
   "Plan de partida" arriba del set): **nada se importa solo**. El pie muestra con cuántas partidas se calculó
   tu estilo, el coste de ese plan y el gasto del mes.
 - **Sin probar con la API real** (sí con Claude y Supabase simulados, y la tarjeta en Chromium).
-- **Siguientes pasos acordados**: (2) en la carga, una línea por rival ("cómo juega tu campeón contra ese") para
-  la tarjeta de consejos, que cubre los 26 campeones sin consejo oficial; (3) mejorar el estilo con la línea de
+- **Siguientes pasos**: (2) el consejo por rival se hizo sin IA, como archivo fijo (ver "Consejos por rival
+  propios"); (3) sin empezar y sin fecha: mejorar el estilo con la línea de
   tiempo de Riot (dónde y cuándo mueres, diferencias de oro/CS al 10 y 15) y un resumen por campeón que no se
   borre a los 30 días.
 
