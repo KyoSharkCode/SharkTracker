@@ -53,7 +53,7 @@
   .breadcrumb .compare-link{margin-left:auto; display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:99px; padding:6px 14px; font-size:13px;}
   .breadcrumb .compare-link:hover{border-color:var(--accent); text-decoration:none;}
   .breadcrumb [hidden]{display:none;}
-  .breadcrumb .obs-link{margin-left:0; background:none; color:var(--accent); font:700 12.5px 'Albert Sans',system-ui,sans-serif; cursor:pointer;}
+  .breadcrumb .obs-link{margin-left:auto; background:none; color:var(--accent); font:700 12.5px 'Albert Sans',system-ui,sans-serif; cursor:pointer;}
   .breadcrumb .obs-link:hover{border-color:var(--accent);}
 
   .section-title{display:flex; align-items:center; gap:10px; margin-bottom:18px;}
@@ -174,14 +174,6 @@
   .act-insights b{color:var(--text);} .act-insights .good b.v{color:var(--accent);} .act-insights .bad b.v{color:#FF8FA6;}
   .act-note{margin-top:12px; font-size:12px; color:var(--text-faint);}
   @media (max-width:560px){ .act-grid{grid-template-columns:34px repeat(8, minmax(0,1fr)); gap:3px;} .act-grid .cell{height:26px;} .act-grid .cell span{font-size:12px;} .act-legend{margin-left:37px;} }
-  /* SoloQ Rewind */
-  .rewind-cta{display:flex; align-items:center; gap:14px; margin:0 0 30px; padding:16px 20px; border-radius:16px; text-decoration:none; color:inherit; border:1px solid var(--border); background:var(--panel); transition:border-color .15s;}
-  .rewind-cta[hidden]{display:none;}
-  .rewind-cta:hover{border-color:var(--accent);}
-  .rewind-cta .rw-ic{width:44px; height:44px; border-radius:12px; background:rgba(61,255,210,.1); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
-  .rewind-cta .rw-tx{flex:1; min-width:0;} .rewind-cta b{display:block; font-family:'Unbounded',sans-serif; font-size:15px; text-transform:uppercase;}
-  .rewind-cta small{color:var(--text-dim); font-size:13px;}
-  .rewind-cta .rw-go{font-weight:700; font-size:14px; color:var(--accent); white-space:nowrap;}
   /* ¿Cuánto me falta? — franja debajo del banner */
   .rank-goal{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px 18px; background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:14px 20px; margin:0 0 22px;}
   .rank-goal .gk{font-size:12px; font-weight:800; color:var(--text-faint); white-space:nowrap;}
@@ -402,13 +394,10 @@
   .item-title{font-size:14px; font-weight:600;}
   .item-sub{font-size:13px;}
   @media (max-width:900px){ .stats-grid{grid-template-columns:minmax(0,1fr);} }
-  /* Historial + progreso de LP y Rewind */
+  /* Historial + progreso de LP */
   .hist-lp{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:16px; align-items:start; margin-bottom:40px;}
   .hist-lp section{margin-bottom:0;}
   .col-lp{display:flex; flex-direction:column; gap:16px;}
-  .col-lp .rewind-cta{margin:0; border-color:rgba(169,139,255,.35);}
-  .col-lp .rewind-cta .rw-ic{background:rgba(169,139,255,.12); color:var(--medusa);}
-  .col-lp .rewind-cta .rw-go{color:var(--medusa);}
   .history-panel{padding:0; overflow:hidden; border-radius:16px;}
   .matches{gap:0;}
   .match{border:0; border-radius:0; background:none; border-bottom:1px solid rgba(120,220,210,.06); padding:12px 18px;}
@@ -420,8 +409,8 @@
   .lp-chart-wrap{border-radius:16px;}
   .lp-chart-header .lp-label{font-size:13px; font-weight:500; color:var(--text-dim);}
   .lp-chart-header .lp-delta.up{color:var(--green);} .lp-chart-header .lp-delta.down{color:var(--red-soft);}
-  /* Sin gráfica de LP ni Rewind: el historial ocupa todo el ancho */
-  .hist-lp:not(:has(.col-lp > section:not([style*="none"]), .col-lp > a:not([hidden]))){grid-template-columns:minmax(0,1fr);}
+  /* Sin gráfica de LP: el historial ocupa todo el ancho */
+  .hist-lp:not(:has(.col-lp > section:not([style*="none"]))){grid-template-columns:minmax(0,1fr);}
   @media (max-width:900px){ .hist-lp{grid-template-columns:minmax(0,1fr);} }
   .act-mode{border-radius:8px; font:500 13px 'Albert Sans',system-ui,sans-serif;}
   .act-mode.on{background:var(--accent); color:var(--on-accent); font-weight:700;}
@@ -456,7 +445,7 @@
     <div class="auth-slot" id="auth-slot"></div>
   </header>
 
-  <div class="breadcrumb"><a href="index.html" class="volver"><svg style="transform:rotate(-90deg)" class="ico-svg " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg> Ranking</a><span id="breadcrumb-name"></span><a class="compare-link" id="compare-link" href="versus.html" hidden><svg class="ico-svg " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg> Comparar</a><button class="compare-link obs-link" id="obs-link" type="button" hidden><svg class="ico-svg " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg> Overlay OBS</button></div>
+  <div class="breadcrumb"><a href="index.html" class="volver"><svg style="transform:rotate(-90deg)" class="ico-svg " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg> Ranking</a><span id="breadcrumb-name"></span><button class="compare-link obs-link" id="obs-link" type="button" hidden><svg class="ico-svg " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg> Overlay OBS</button></div>
 
   <div id="error-msg"></div>
 
@@ -528,7 +517,7 @@
       <div class="stat-card"><h3>Roles</h3><div id="box-roles"></div></div>
     </div>
 
-    <!-- Historial (izquierda) + progreso de LP y SoloQ Rewind (derecha) -->
+    <!-- Historial (izquierda) + progreso de LP (derecha) -->
     <div class="hist-lp">
     <section class="col-hist">
       <div class="history-head">
@@ -554,12 +543,6 @@
       </div>
     </section>
 
-    <!-- SoloQ Rewind -->
-    <a class="rewind-cta" id="rewind-cta" href="rewind.html" hidden>
-      <span class="rw-ic"><svg class="ico-svg " width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>
-      <span class="rw-tx"><b>SoloQ Rewind</b><small id="rewind-sub">Tu split en historias: campeón estrella, rachas, dúo, némesis y más</small></span>
-      <span class="rw-go">Ver ›</span>
-    </a>
 
       </div>
     </div>
@@ -837,8 +820,6 @@ async function loadAll() {
   document.getElementById('profile-content').style.display = 'block';
   document.getElementById('error-msg').style.display = 'none';
   document.getElementById('breadcrumb-name').textContent = ` /  ${player.riot_game_name}`;
-  const cmp = document.getElementById('compare-link');
-  cmp.href = `versus.html?a=${encodeURIComponent(player.id)}`; cmp.hidden = false;
   // "Overlay OBS" solo en TU perfil (sesión iniciada y cuenta vinculada).
   const obs = document.getElementById('obs-link');
   const esMio = !!session && player.user_id === session.user.id;
@@ -915,7 +896,6 @@ async function loadAll() {
   renderTopChamps(soloq);
   renderRoles(soloq);
   renderActivity(todas);
-  renderRewindCta(player, soloq);
   renderTabs();
   renderHistory();
   await renderLpChart(player.id);
@@ -1015,13 +995,6 @@ document.getElementById('act-modes')?.addEventListener('click', (e) => {
   document.querySelectorAll('.act-mode').forEach(x => x.classList.toggle('on', x === b));
   drawActivity();
 });
-
-// ── Botón del SoloQ Rewind ──
-function renderRewindCta(player, soloq) {
-  const a = document.getElementById('rewind-cta');
-  a.href = `rewind.html?jugador=${encodeURIComponent(player.id)}`;
-  a.hidden = !soloq.length;
-}
 
 // ── ¿Cuánto me falta? — siguiente división / liga al ritmo de las últimas 20 SoloQ ──
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];

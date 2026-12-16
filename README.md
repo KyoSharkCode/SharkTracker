@@ -14,12 +14,9 @@ Proyecto personal, sin fines comerciales. No está respaldado por Riot Games.
 | `perfil.html` | Perfil de cada jugador: rango, historial por cola, campeones, roles, maestrías, gráfica de LP y consejo de IA. |
 | `partidas.html` | Detalle de una partida: los 10 jugadores, objetos, runas, gráfica de oro y análisis de IA. |
 | `en-vivo.html` | Partida en curso: lobby, baneos y quién del grupo está jugando. |
-| `estadisticas.html` | Estadísticas del grupo. |
-| `versus.html` | Comparativa entre dos jugadores. |
 | `reto.html` | Retos del grupo y sus resultados. |
-| `pickems.html` | Pickems estilo Riot. Portada con un bloque por fase (abierta, próximamente, en juego o finalizada), recompensas y clasificación general; cada fase (`?id=`) es un bracket animado donde se gana 🦷 por acierto, el premio del pleno y se apuesta en la final (máx. 500 🦷). Cualquiera ve los votos. |
+| `pickems.html` | Pickems estilo Riot. Portada con un bloque por fase (abierta, próximamente, en juego o finalizada), recompensas y clasificación general; cuando un torneo termina, arriba aparece su campeón y el podio del grupo; cada fase (`?id=`) es un bracket animado donde se gana 🦷 por acierto, el premio del pleno y se apuesta en la final (máx. 500 🦷). Cualquiera ve los votos. |
 | `tienda.html` | Tienda de cosméticos y premios con los 🦷 ganados jugando. |
-| `rewind.html` | Resumen de la temporada de SoloQ de cada jugador. |
 | `overlay.html` | Overlay para OBS (rango y misiones en directo). |
 | `login.html` | Inicio de sesión con Discord y vinculación de la cuenta de LoL. |
 | `admin.html` | Panel de administración: roster, retos, misiones, tienda y Discord. |
