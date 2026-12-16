@@ -660,6 +660,11 @@ Decisiones de Alex (oct 2026).
   - Renombrar/favorito/mostrar/borrar salen de `crearControles` (los usan el visor y la timeline). Al refrescar la
     galería (miniaturas nuevas, favorito…) la timeline se actualiza sin cortar el video; al cambiar de sección se pausa.
 
+## v1.0.6 (dic 2026): consejos contra todos los campeones
+
+Consejos por rival propios (los 26 campeones sin consejo oficial), segunda pasada de textos por rol y aviso de
+visión para el soporte. Detalle en "Consejos en pantalla". Es la última versión con funciones nuevas: ver abajo.
+
 ## Modo mantenimiento (desde el 16/12/2026)
 
 Kyo: "el hype se ha perdido con el tiempo, me gustaría simplificar más las cosas". La app se da por terminada:
