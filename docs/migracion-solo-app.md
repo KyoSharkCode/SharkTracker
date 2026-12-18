@@ -155,4 +155,6 @@ Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg
   2. Secretos `RIOT_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (Gemini ya no se usa: `meta` traduce el consejo de enfrentamiento con Claude Haiku 5.5). ✅ `CRON_SECRET` ya está en Vault (generado en el servidor). El mismo valor se copia al secreto de las funciones desde el SQL Editor: `select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET';`
   3. Pasos del host (`docs/checklist-host.md`) y nueva URL de retorno en el Discord Developer Portal.
   4. ✅ Cron activo (`supabase-app/migrations/20261219000000_cron.sql`): `tareas-programadas` cada minuto, `meta-tier` cada 6 h y las limpiezas. Probado: las funciones responden 200 con los secretos nuevos y la Meta cargó el parche 16.24.
-  5. App: nueva URL y clave, vinculación automática, selector de cuentas y sin Notificaciones. **La app debe mandar el `puuid` guardado en `players`** (el del LCU es distinto: Riot cifra el PUUID por key). Para saber qué cuenta está abierta, compara el Riot ID del cliente con `riot_game_name`/`riot_tag_line`.
+  5. ✅ App v1.1.0 (en la rama, build de prueba lista, **sin publicar**): proyecto nuevo, varias cuentas con la activa según el cliente de League, "Vincular" en Ajustes → Cuenta, `puuid` guardado hacia pantalla-carga y plan-partida, y sin Notificaciones. Falta probarla en Windows y publicarla.
+  6. Web: Ranking público + Descargar (pendiente).
+  7. Pausar el proyecto viejo cuando todo el grupo tenga la 1.1.0.
