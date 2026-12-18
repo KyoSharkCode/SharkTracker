@@ -169,8 +169,8 @@ app/
   src/
     config.js            → URL y anon key de Supabase (públicas), protocolo sharktracker://
     auth.js              → sesión de Discord en el proceso main: PKCE, sesión cifrada
-                           con safeStorage (userData/session.bin), cuenta de LoL
-                           vinculada (players.user_id), cierre de sesión local
+                           con safeStorage (userData/session.bin), tus cuentas de LoL
+                           (players.user_id; la activa y vincular la del cliente), cierre de sesión local
     main.js              → ventana, instancia única + deep link sharktracker://auth-callback,
                            IPC de sesión, Live Client Data API y detección automática
                            de partida (cada 5 s, avisa solo al cambiar)
@@ -185,12 +185,12 @@ app/
                            Vacuolarvas, Heraldo, torres e inhibidores, diferencia de oro
                            por fila del Tab. Tiempos en TIEMPOS
     preload-overlay.js   → contextBridge (window.overlay): recibe el estado, Tab y los ajustes
-    ajustes-app.js       → Ajustes → Apariencia (acento, ventana) y Notificaciones, en userData/ajustes.json
-    notificaciones.js    → avisos de Windows del grupo (cada 60 s); textos en notificaciones-calculos.js
+    ajustes-app.js       → Ajustes → Apariencia (acento, ventana), clips y plan, en userData/ajustes.json
     overlay-config.js    → ajustes del overlay (qué se ve, dónde, tamaño y opacidad) en userData/overlay.json,
                            y la captura de fondo opcional del editor
     preload-editor.js    → contextBridge (window.editor) de la ventana "Reposicionar elementos"
-    lcu.js               → API local del cliente de LoL (En Vivo): fase, selección, runas, build, hechizos
+    lcu.js               → API local del cliente de LoL (En Vivo): fase, selección, runas, build, hechizos,
+                           y la cuenta abierta (Riot ID y servidor)
     plan.js              → plan de partida con IA: opciones reales y validación de la respuesta (sin Electron)
     aumentos.js          → ARAM Caos: lista de aumentos más elegidos y validación de lo que marca la IA (sin Electron)
     consejos.js          → tarjeta de consejos: reglas que reaccionan a la partida (sin IA, sin Electron)
@@ -660,6 +660,37 @@ Decisiones de Alex (oct 2026).
     (se recuerda en localStorage `clips.vista`); "★ Favoritos" sigue en cuadrícula (son de partidas distintas).
   - Renombrar/favorito/mostrar/borrar salen de `crearControles` (los usan el visor y la timeline). Al refrescar la
     galería (miniaturas nuevas, favorito…) la timeline se actualiza sin cortar el video; al cambiar de sección se pausa.
+
+## v1.1.0 (dic 2026): backend propio de la app, varias cuentas y sin Notificaciones
+
+Kyo mudó SharkTracker a un **proyecto de Supabase solo para la app** (`fglgafhqugsmdijwsbur`, East US, en la
+organización FriendsOrg de un amigo; Kyo es Developer) para liberar su hueco del plan gratis. La web deja de
+usar el backend (se queda en Ranking + Descargar). Plan, estado y decisiones: `docs/migracion-solo-app.md`;
+lo que solo puede tocar el Owner: `docs/checklist-host.md`. **Esto deja sin efecto lo dicho más abajo sobre
+`supabase/` y la web** (tienda, misiones, retos, pickems y avisos de Discord ya no existen en el backend nuevo).
+- **Backend nuevo**: migraciones y funciones en `supabase-app/` (raíz del repo); `supabase/` es el proyecto viejo.
+  Lectura solo con sesión (RLS para `authenticated`), nada se escribe desde la app.
+- **Login solo para cuentas autorizadas**: tabla `discord_autorizados` (ID de usuario de Discord) + Auth Hook
+  *Before User Created* `hook_antes_de_crear_usuario`. Para añadir a alguien: su ID (Discord → Modo
+  desarrollador → clic derecho → Copiar ID de usuario) en `discord_autorizados`.
+- **Varias cuentas por persona (LAN, EUW…)**: `players.plataforma` (la1, euw1…); ya no hay `unique(user_id)`.
+  Las Edge Functions usan la plataforma de cada cuenta para hablar con Riot. En la app, `auth.cuentas()`:
+  la **cuenta activa** es la abierta en el cliente de League (`lcu.cuentaActual()`: Riot ID de
+  `/lol-summoner/v1/current-summoner` y servidor de `/riotclient/region-locale`); con el cliente cerrado, la
+  elegida en Ajustes → Cuenta ("Usar esta", guardada junto a la sesión) o la primera. Mi Perfil, Meta,
+  "Tu rendimiento", la pantalla de carga y el plan usan la activa (a la carga y al plan se les manda su `puuid`).
+  **Ojo: el PUUID del cliente (LCU) no es el de la API** (Riot lo cifra por key): la cuenta se reconoce por
+  Riot ID + servidor, y a las funciones se les manda el `puuid` guardado en `players`.
+- **Vincular desde la app** (Ajustes → Cuenta → "Vincular", sin web): IPC `auth:vincular` → Edge Function
+  `vincular-cuenta` (comprueba la cuenta con Riot, crea o vincula el jugador; `de_otra_persona` si ya es de
+  otro). La lista se refresca al abrir o cerrar el cliente de League.
+- **Notificaciones quitadas** (`notificaciones.js`, `notificaciones-calculos.js`, su prueba y la pestaña): eran
+  todas del grupo (dientes, misiones, retos). `ajustes.json` conserva `avisos` sin uso.
+- **IA**: `meta` traduce el consejo de enfrentamiento con **Claude Haiku 5.5** (antes Gemini); una sola clave,
+  `ANTHROPIC_API_KEY`, para eso y el plan de partida.
+- Probado: `npm test`, `deno check` de las funciones, cron y funciones en el proyecto nuevo (200), y la tarjeta
+  de cuentas en Chromium. **Sin probar en Windows**: login contra el proyecto nuevo, vincular y el cambio de
+  cuenta con el cliente de League real (los valores de `region-locale` están en `PLATAFORMAS` de lcu.js).
 
 ## v1.0.6 (dic 2026): consejos contra todos los campeones
 

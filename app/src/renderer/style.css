@@ -1272,3 +1272,8 @@ html, body { font-variant-numeric: tabular-nums; }
 .au-motivo { font-size: 12px; line-height: 1.4; color: var(--texto); margin-top: 2px; }
 .au-desc { font-size: 12px; line-height: 1.4; color: var(--texto-apagado); margin-top: 2px; }
 @media (max-width: 1100px) { .au-cols { grid-template-columns: 1fr; } }
+
+/* v1.1 · Ajustes → Cuenta: varias cuentas de LoL y vincular la abierta en el cliente */
+.acctrow > .checkbtn { margin-left: auto; }
+.acctaviso { min-height: 16px; padding: 6px 2px 0; }
+.acctaviso:empty { display: none; }

@@ -80,7 +80,7 @@ async function cargarTier() {
         .select('posicion, champion_id, tier, rank, rank_prev_patch, partidas, victorias, pick_rate, ban_rate, role_rate, is_rip')
         .order('rank'),
       cliente.from('meta_estado').select('parche, actualizado').eq('id', 1).maybeSingle(),
-      cliente.from('players').select('id, primary_role').eq('user_id', session.user.id).maybeSingle(),
+      auth.cuentaActiva().then((data) => ({ data }), () => ({ data: null })),
       cargarCatalogos(),
     ]);
     if (tier.error) throw tier.error;
@@ -161,7 +161,9 @@ async function pedirPlan(datos) {
   if (!session) return { estado: 'sin_sesion' };
   const armado = armarPedido(datos, await cargarCatalogos());
   if (!armado) return { estado: 'sin_datos' };
-  const { data, error } = await cliente.functions.invoke('plan-partida', { body: { accion: 'plan', pedido: armado.pedido } });
+  // Tu estilo sale de la cuenta activa (la abierta en el cliente de League).
+  const activa = await auth.cuentaActiva().catch(() => null);
+  const { data, error } = await cliente.functions.invoke('plan-partida', { body: { accion: 'plan', pedido: armado.pedido, puuid: activa?.puuid ?? null } });
   if (error) return { estado: 'error' };
   if (data?.estado !== 'ok') return { estado: data?.estado ?? 'error', gasto: data?.gasto ?? null };
   const plan = validarPlan(data.plan, armado.pedido);
