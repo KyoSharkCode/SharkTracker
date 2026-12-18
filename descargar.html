@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<!-- Seguridad (CSP): igual que las demás páginas + api.github.com (versión de la última publicación de la app). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://mvupiohecvoiwuxwjdrt.supabase.co wss://mvupiohecvoiwuxwjdrt.supabase.co https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://cdn.jsdelivr.net https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Seguridad (CSP): solo GitHub (versión de la última publicación de la app) y las fuentes. Esta página no usa Supabase. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="logo/favicon.svg">
@@ -25,7 +25,11 @@
   .logo-slot img{height:40px; width:auto; display:block;}
   h1{grid-column:2; margin:0; text-align:center; font-family:'Unbounded',sans-serif; font-weight:700; font-size:clamp(19px,3vw,28px); letter-spacing:.01em; text-transform:uppercase;
      background:linear-gradient(90deg,#fff 0%,var(--accent) 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .auth-slot{grid-column:3; justify-self:end;}
+  .header-end{grid-column:3; justify-self:end;}
+  .app-btn{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px; border-radius:11px; border:1px solid var(--border); background:var(--panel); color:var(--text); text-decoration:none; font-weight:700; font-size:14px; transition:border-color .15s, background .15s;}
+  .app-btn svg{width:18px; height:18px; color:var(--accent);}
+  .app-btn:hover{border-color:var(--accent); background:rgba(61,255,210,.08);}
+  @media (max-width:700px){ .app-btn span{display:none;} .app-btn{padding:8px 11px;} }
   .avatar{width:40px; height:40px; border-radius:50%; background:var(--placeholder); border:2px solid var(--accent); box-shadow:none; display:flex; align-items:center; justify-content:center; font-family:'Albert Sans',system-ui,sans-serif; font-weight:700; font-size:14px; color:var(--accent); text-decoration:none; overflow:hidden;}
   .avatar img{width:100%; height:100%; object-fit:cover; display:block;}
   .avatar.pending{border-color:var(--gold); color:var(--gold);}
@@ -105,21 +109,26 @@
   <header>
     <div class="logo-slot"><a href="index.html"><img src="logo/simbolo.svg" alt="SharkTracker"></a></div>
     <h1>App de escritorio</h1>
-    <div class="auth-slot" id="auth-slot"></div>
+    <div class="header-end">
+      <a class="app-btn" href="index.html">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 20h4v-8H4zM10 20h4V4h-4zM16 20h4v-12h-4z"/></svg>
+        <span>Ranking</span>
+      </a>
+    </div>
   </header>
 
   <div class="hero">
     <div>
       <span class="tag">Early access</span>
       <h2>SharkTracker para Windows</h2>
-      <p>Overlay en partida (objetivos, oro con Tab, tu rendimiento y tu build), pantalla de carga con el rango de los 10 jugadores, Meta, En Vivo en la selección de campeones y tu perfil. Solo para el grupo: se entra con tu Discord de SharkTracker.</p>
+      <p>Overlay en partida (objetivos, oro con Tab, tu rendimiento y tu build), pantalla de carga con el rango de los 10 jugadores, Meta, En Vivo en la selección de campeones y tu perfil. Solo para el grupo: se entra con una cuenta de Discord autorizada en SharkTracker.</p>
     </div>
     <div class="dl">
       <a class="dl-btn off" id="dl-btn" href="#">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
         <span id="dl-txt">Cargando…</span>
       </a>
-      <small id="dl-info">Solo para miembros de SharkTracker</small>
+      <small id="dl-info">Windows 10/11</small>
     </div>
   </div>
 
@@ -133,13 +142,13 @@
     <div class="notas" id="notas"></div>
   </section>
 
-  <div id="guia" hidden>
+  <div id="guia">
   <section>
     <h2 class="section-title"><span class="bar"></span>Instalar</h2>
     <div class="grid">
       <div class="card"><span class="num">1</span><h3>Descarga y abre</h3><p>Abre <b>SharkTracker-Setup.exe</b>. Se instala sola y crea un acceso directo en el escritorio.</p></div>
       <div class="card"><span class="num">2</span><h3>Aviso de Windows</h3><p>Si sale <b>"Windows protegió tu PC"</b>, pulsa <b>Más información → Ejecutar de todas formas</b>. Pasa porque la app no está firmada; es normal en apps entre amigos.</p></div>
-      <div class="card"><span class="num">3</span><h3>Inicia sesión</h3><p>Entra con <b>Discord</b>. Tu cuenta de LoL tiene que estar vinculada aquí en la web con ese mismo Discord.</p></div>
+      <div class="card"><span class="num">3</span><h3>Inicia sesión y vincula</h3><p>Entra con <b>Discord</b> (tiene que estar autorizado: si no, pídeselo a Kyo). Luego abre League con tu cuenta y pulsa <b>Vincular</b> en Ajustes → Cuenta.</p></div>
     </div>
   </section>
 
@@ -161,33 +170,29 @@
 </div>
 
 <script type="module">
-import { createSupabase } from './assets/supabase.js';
-import { createAuthMenu } from './assets/auth-menu.js';
 import { createNavMenu } from './assets/nav-menu.js';
-import { profileIconUrl } from './assets/lol-data.js';
 createNavMenu({ current: 'app' });
 
-const supabase = createSupabase();
-const authMenu = createAuthMenu({ supabase, profileIconUrl });
 const $ = (id) => document.getElementById(id);
 
-// Solo para el grupo: con sesión iniciada Y cuenta de LoL vinculada. Hasta entonces
-// ni se pide a GitHub el enlace del instalador ni se muestra la guía.
-// (El instalador vive en GitHub Releases, de donde salen las actualizaciones automáticas.)
+// La descarga es libre: la app solo deja entrar a cuentas de Discord autorizadas.
+// El instalador vive en GitHub Releases, de donde salen también las actualizaciones automáticas.
 const REPO = 'KyoSharkCode/SharkTracker';
 const ICONO_BAJAR = $('dl-btn').querySelector('svg').outerHTML;
 
+// La publicación más reciente que tenga el instalador. (La v1.0.6 se creó sin archivos: por eso
+// no basta con /releases/latest.)
 async function ultimaVersion() {
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
-    if (res.status === 404) return { publicada: false };
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!res.ok) throw new Error(res.status);
-    const r = await res.json();
-    // "SharkTracker-Setup.exe" (o "SharkTracker-Setup-0.2.0.exe", como salió la v0.2.0).
-    const exe = (r.assets ?? []).find((a) => /^SharkTracker-Setup.*\.exe$/.test(a.name));
-    return exe
-      ? { publicada: true, url: exe.browser_download_url, tag: r.tag_name, fecha: r.published_at, mb: exe.size / 1048576 }
-      : { publicada: false };
+    for (const r of await res.json()) {
+      if (r.draft || r.prerelease) continue;
+      // "SharkTracker-Setup.exe" (o "SharkTracker-Setup-0.2.0.exe", como salió la v0.2.0).
+      const exe = (r.assets ?? []).find((a) => /^SharkTracker-Setup.*\.exe$/.test(a.name));
+      if (exe) return { publicada: true, url: exe.browser_download_url, tag: r.tag_name, fecha: r.published_at, mb: exe.size / 1048576 };
+    }
+    return { publicada: false };
   } catch {
     return { publicada: null }; // GitHub no respondió
   }
@@ -203,25 +208,10 @@ function boton({ texto, info, href = null, icono = true }) {
 }
 
 async function init() {
-  const [{ data: { session } }, { data: players }, { data: profiles }] = await Promise.all([
-    supabase.auth.getSession(),
-    supabase.from('players').select('*'),
-    supabase.from('player_profiles').select('*'),
-  ]);
-  authMenu.render(session, players ?? [], profiles ?? []);
-
-  if (!session) {
-    return boton({ texto: 'Iniciar sesión', info: 'Inicia sesión para descargar la app', href: 'login.html', icono: false });
-  }
-  if (!(players ?? []).some((p) => p.user_id === session.user.id)) {
-    return boton({ texto: 'Descargar', info: 'Primero vincula tu cuenta de LoL (menú de tu perfil)' });
-  }
-
-  $('guia').hidden = false;
   const v = await ultimaVersion();
   if (v.publicada === false) return boton({ texto: 'Muy pronto', info: 'Todavía no hay una versión publicada' });
   if (v.publicada === null) {
-    return boton({ texto: 'Descargar', info: 'Windows 10/11', href: `https://github.com/${REPO}/releases/latest/download/SharkTracker-Setup.exe` });
+    return boton({ texto: 'Ver publicaciones', info: 'GitHub no respondió: descárgala desde la lista de versiones', href: `https://github.com/${REPO}/releases` });
   }
   const fecha = v.fecha ? new Date(v.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   boton({
