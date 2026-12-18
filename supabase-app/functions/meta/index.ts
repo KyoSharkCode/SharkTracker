@@ -10,8 +10,8 @@
 // ventaja en línea, consejo de OP.GG, hechizos, botas, objetos, inicio y varias
 // páginas de runas. El consejo llega en inglés (la herramienta solo acepta
 // en_US / ko_KR): se descarta si nombra a un campeón que no es ninguno de los
-// dos, y se traduce al español con Gemini (GEMINI_API_KEY, el mismo secreto de
-// las otras funciones). Si Gemini falla, queda en inglés (consejo_idioma: 'en').
+// dos, y se traduce al español con Claude Haiku 5.5 (ANTHROPIC_API_KEY, la misma
+// clave que plan-partida). Si la traducción falla, queda en inglés (consejo_idioma: 'en').
 // Todos los elos (esa herramienta no filtra por elo). Misma caché, con
 // elo = "vs_<rival_id>".
 //
@@ -30,10 +30,12 @@
 // no responde, se devuelve la ficha guardada aunque sea vieja.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import Anthropic from 'npm:@anthropic-ai/sdk@1';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const GEMINI_API_KEY = (Deno.env.get('GEMINI_API_KEY') ?? '').trim();
+const ANTHROPIC_API_KEY = (Deno.env.get('ANTHROPIC_API_KEY') ?? '').trim();
+const MODELO_TRADUCCION = 'claude-haiku-5-5';
 
 const MCP_URL = 'https://mcp-api.op.gg/mcp';
 const ELO = 'emerald_plus';
@@ -58,6 +60,7 @@ const CAMPOS = [
 ];
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+const claude = ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ANTHROPIC_API_KEY, timeout: 20_000, maxRetries: 1 }) : null;
 const json = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -186,21 +189,27 @@ function consejoValido(tip: string | null, ids: number[]): string | null {
   return tip;
 }
 
-// Traduce el consejo al español latino. null si no hay clave o la IA falla.
+// Traduce el consejo al español latino con Claude Haiku 5.5. null si no hay clave o la IA falla.
+// Cada consejo se traduce una sola vez: queda guardado en meta_campeon con la ficha.
+const SISTEMA_TRADUCCION = `Traduces consejos de League of Legends del inglés al español latino. ${JERGA_PROMPT} Deja los nombres de las habilidades como vienen y la tecla entre paréntesis, por ejemplo (E). Responde SOLO con la traducción, sin comillas ni comentarios.`;
 async function traducirConsejo(tip: string, mio: string, rival: string): Promise<string | null> {
-  if (!GEMINI_API_KEY) return null;
+  if (!claude) return null;
   try {
-    const prompt = `Traduce al español latino este consejo de League of Legends para jugar ${mio} contra ${rival}. ${JERGA_PROMPT} Deja los nombres de las habilidades como vienen y la tecla entre paréntesis, por ejemplo (E). Responde SOLO con la traducción, sin comillas.\n\n${tip}`;
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 300 } }),
-    });
-    if (!res.ok) return null;
-    const out = await res.json();
-    const texto = String(out?.candidates?.[0]?.content?.parts?.[0]?.text ?? '').trim().replace(/^["«]|["»]$/g, '');
+    const r = await claude.messages.create({
+      model: MODELO_TRADUCCION,
+      max_tokens: 4000,
+      output_config: { effort: 'low' },
+      system: SISTEMA_TRADUCCION,
+      messages: [{ role: 'user', content: `Consejo para jugar ${mio} contra ${rival}:\n\n${tip}` }],
+    } as any);
+    if (r.stop_reason !== 'end_turn') return null;
+    const texto = r.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('')
+      .trim().replace(/^["«]|["»]$/g, '');
     return texto ? corregirJerga(texto) : null;
-  } catch { return null; }
+  } catch (e) {
+    console.error('[meta] traducción:', e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 // Porcentaje con victorias ÷ partidas (OP.GG redondea los suyos a 2 decimales).

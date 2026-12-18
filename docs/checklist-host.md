@@ -4,7 +4,7 @@ Proyecto: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg.
 
 Son los ajustes que solo puede hacer quien tiene el rol **Owner** en FriendsOrg. Se hacen una vez y llevan unos 10 minutos. Kyo te avisará cuándo hacer el paso 4, porque antes hay que crear una función en la base de datos.
 
-Las claves (Discord, Riot, IA) te las pasa Kyo **por mensaje privado**. No las pongas en ningún canal ni en ningún archivo.
+Las claves (Discord, Riot, Anthropic) te las pasa Kyo **por mensaje privado**. No las pongas en ningún canal ni en ningún archivo.
 
 ---
 
@@ -25,9 +25,8 @@ Las claves (Discord, Riot, IA) te las pasa Kyo **por mensaje privado**. No las p
 ## 3. Claves secretas de las funciones
 
 1. **Edge Functions → Secrets**.
-2. Añade estos cuatro secretos, con los valores que te pase Kyo:
+2. Añade estos tres secretos, con los valores que te pase Kyo:
    - `RIOT_API_KEY`
-   - `GEMINI_API_KEY`
    - `ANTHROPIC_API_KEY`
    - `CRON_SECRET`
 

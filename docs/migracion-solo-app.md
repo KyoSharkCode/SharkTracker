@@ -100,8 +100,9 @@ Simplificaciones al mudarlas:
 ### Pendientes
 
 1. **Notificaciones de la app.** Dependen de retos, misiones y 🦷, que desaparecen. Hay que quitar la sección o dejar solo avisos locales.
-2. **IA.** `meta` usa Gemini y `plan-partida` usa Anthropic. Decidir si se mantienen y quién pone las claves.
+2. ✅ **IA:** todo con la clave de Anthropic. `plan-partida` usa Claude Sonnet 5.5 y `meta` traduce con Claude Haiku 5.5. Gemini se elimina.
 3. **Historial.** Mantener los 30 días actuales o reducirlo.
+4. **Web:** Ranking público + pestaña de descarga, sin login. El ranking se lee de una vista pública con solo Riot ID, servidor, ícono y rango; el resto de la base sigue cerrado. Hay que rehacerla antes de pausar el proyecto viejo (hoy todas las páginas, incluida `descargar.html`, usan Supabase).
 
 ## 5. Pasos de la mudanza
 
@@ -151,7 +152,7 @@ Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg
 - ✅ **Funciones adaptadas** en `supabase-app/functions/` (todas pasan `deno check`): sync-riot-data, sync-matches, sync-live-status, pantalla-carga, meta, plan-partida, meta-tier, referencias-elo y la nueva vincular-cuenta.
 - ⏳ **Pendiente:**
   1. ✅ Las 9 funciones están desplegadas. `verify_jwt` desactivado en las del cron (sync-*, referencias-elo, meta-tier) y activado en las de la app. Se creó la fila `meta_estado` (id 1).
-  2. Secretos `RIOT_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET`. ✅ `CRON_SECRET` ya está en Vault (generado en el servidor). El mismo valor se copia al secreto de las funciones desde el SQL Editor: `select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET';`
+  2. Secretos `RIOT_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (Gemini ya no se usa: `meta` traduce el consejo de enfrentamiento con Claude Haiku 5.5). ✅ `CRON_SECRET` ya está en Vault (generado en el servidor). El mismo valor se copia al secreto de las funciones desde el SQL Editor: `select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET';`
   3. Pasos del host (`docs/checklist-host.md`) y nueva URL de retorno en el Discord Developer Portal.
   4. Cron: `tareas-programadas` cada minuto, `meta-tier` cada 6 h y las limpiezas.
   5. App: nueva URL y clave, vinculación automática, selector de cuentas y sin Notificaciones. **La app debe mandar el `puuid` guardado en `players`** (el del LCU es distinto: Riot cifra el PUUID por key). Para saber qué cuenta está abierta, compara el Riot ID del cliente con `riot_game_name`/`riot_tag_line`.
