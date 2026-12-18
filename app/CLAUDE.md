@@ -2,14 +2,15 @@
 
 App de escritorio personal (Electron) estilo Porofessor para League of Legends,
 con la marca **SharkTracker** (mismo nombre y logo que la web `sharktracker.lol`).
-Vive en la carpeta `app/` del **repo de SharkTracker** (monorepo) y comparte su
-backend de Supabase: las Edge Functions y migraciones de ambos están en
-`supabase/` en la raíz del repo. Construida por Alex (streamer, sabe desarrollo web, primera
+Vive en la carpeta `app/` del **repo de SharkTracker** (monorepo). Desde la v1.1.0 usa el proyecto
+de Supabase `fglgafhqugsmdijwsbur` (organización FriendsOrg), cuyas Edge Functions y migraciones están en
+`supabase-app/` en la raíz del repo; `supabase/` es el proyecto viejo, pausado el 18/12/2026 y guardado
+solo como referencia. Construida por Alex (streamer, sabe desarrollo web, primera
 vez haciendo una app de escritorio).
 
 ## Decisiones ya tomadas (no las re-abras sin que la usuaria lo pida)
 
-- **Fase 2 decidida (18/12/2026):** la app se reescribe 100 % nativa en **Rust con Slint**, tras mudar el backend a un proyecto de Supabase solo para la app. Hasta entonces sigue la app de Electron. Plan y decisiones en `docs/migracion-solo-app.md` (secciones 4 y 6).
+- **Fase 2 decidida (18/12/2026):** la app se reescribe 100 % nativa en **Rust con Slint**, tras mudar el backend a un proyecto de Supabase solo para la app. Hasta entonces sigue la app de Electron. Backend, decisiones y plan en `docs/migracion-solo-app.md` (secciones 1, 3 y 6).
 - **Stack (hasta la fase 2):** Electron, no Tauri — se reutiliza el mockup en HTML/CSS/JS tal cual
   como las vistas de la app, y ella no tiene experiencia en Rust.
 - **Arquitectura de datos:**
@@ -125,7 +126,7 @@ de clips (los timers de campamentos se descartaron). La app es **solo para el gr
 
 - **Versión**: sale de `package.json` (`app.getVersion()`); la barra de título muestra
   "vX.Y.Z" y Ajustes → Cuenta → "Acerca de" la versión completa + el aviso legal de Riot
-  (también en el pie de index.html y perfil.html de la web).
+  (también en el pie de index.html de la web).
 - **Electron 44**. supabase-js sigue recibiendo `ws` como
   transporte de realtime.
 - **Empaquetado**: electron-builder (campo `build` de package.json): instalador NSIS de un
@@ -391,7 +392,7 @@ Mockup: `https://claude.ai/artifact/6gK8Gg31m9YjTo1ptqaLt8`. Un solo PR con app 
   (rendimiento x 1676 / 234 px, avisos x 1634 / 276 px, carga x 1484 / 420 px, build 452 px,
   siguiente x 1385 y 996 / 250 px; quien ya movió una pieza conserva la suya). El Alma ya no
   brilla: solo borde dorado. ⭐ de lo adaptado pasó a "★" (toma el color dorado del texto).
-- **Web**: `assets/tema.css` (se carga después del `<style>` de cada página, excepto `overlay.html`)
+- **Web** (histórico: desde el 18/12/2026 la web solo tiene `index.html` y `descargar.html`; lo que se dice aquí de tienda, perfil, partidas, en vivo, retos, rewind y overlay de OBS ya no existe): `assets/tema.css` (se carga después del `<style>` de cada página)
   - **Paleta única** en el `:root` de `tema.css` (`--bg`, `--panel`, `--field`, `--placeholder`, `--text-soft`, `--accent`, `--on-accent`, `--danger`, `--green`, `--gold`/`--gold-soft`, `--blue`/`--blue-soft`, `--red`/`--red-soft`, `--discord`…). En el CSS de las páginas se usa `var(--…)`, nunca hex sueltos; el `:root` de cada página solo guarda sus colores propios (p. ej. `--a`/`--b` de Versus). Rojos: `--danger` (#ff5f3d, en vivo/errores) ≠ `--red` (#ff5f6d, equipo rojo).
   - Texto mínimo 12 px; 11 px solo para etiquetas en MAYÚSCULAS / con letter-spacing. Imágenes que rellena el JS van sin `src` (tema.css las oculta hasta tenerlo), nunca `src=""`.
   - Imágenes generadas por JS con `loading="lazy" decoding="async"`.
@@ -411,7 +412,7 @@ Mockup: `https://claude.ai/artifact/6gK8Gg31m9YjTo1ptqaLt8`. Un solo PR con app 
 - **Overlay OBS** (`overlay.html`): panel sólido `rgba(8,16,26,.94)`, borde fino y sombra, sin barra
   lateral ni brillos; etiquetas en minúsculas a 14 px; íconos SVG. Mismo tamaño y parámetros.
 
-## Ajustes → Apariencia y Notificaciones (Fase 2, bloque 4 — v0.8.0)
+## Ajustes → Apariencia y Notificaciones (Fase 2, bloque 4 — v0.8.0; los avisos se quitaron en la v1.1.0)
 
 Mockup: tableros "Ajustes — Apariencia" y "Ajustes — Notificaciones" del canvas de la app.
 Decidido con Alex: color de acento + overlay + ventana; tema claro y "Versiones temáticas"
@@ -664,8 +665,8 @@ Decisiones de Alex (oct 2026).
 ## v1.1.0 (dic 2026): backend propio de la app, varias cuentas y sin Notificaciones
 
 Kyo mudó SharkTracker a un **proyecto de Supabase solo para la app** (`fglgafhqugsmdijwsbur`, East US, en la
-organización FriendsOrg de un amigo; Kyo es Developer) para liberar su hueco del plan gratis. La web deja de
-usar el backend (se queda en Ranking + Descargar). Plan, estado y decisiones: `docs/migracion-solo-app.md`;
+organización FriendsOrg de un amigo; Kyo es Developer) para liberar su hueco del plan gratis. La web se queda
+con la portada del ranking (pública, sin login, con lectura `anon` solo de lo que enseña) y Descargar. Plan, estado y decisiones: `docs/migracion-solo-app.md`;
 lo que solo puede tocar el Owner: `docs/checklist-host.md`. **Esto deja sin efecto lo dicho más abajo sobre
 `supabase/` y la web** (tienda, misiones, retos, pickems y avisos de Discord ya no existen en el backend nuevo).
 - **Backend nuevo**: migraciones y funciones en `supabase-app/` (raíz del repo); `supabase/` es el proyecto viejo.
@@ -688,9 +689,11 @@ lo que solo puede tocar el Owner: `docs/checklist-host.md`. **Esto deja sin efec
   todas del grupo (dientes, misiones, retos). `ajustes.json` conserva `avisos` sin uso.
 - **IA**: `meta` traduce el consejo de enfrentamiento con **Claude Haiku 5.5** (antes Gemini); una sola clave,
   `ANTHROPIC_API_KEY`, para eso y el plan de partida.
-- Probado: `npm test`, `deno check` de las funciones, cron y funciones en el proyecto nuevo (200), y la tarjeta
-  de cuentas en Chromium. **Sin probar en Windows**: login contra el proyecto nuevo, vincular y el cambio de
-  cuenta con el cliente de League real (los valores de `region-locale` están en `PLATAFORMAS` de lcu.js).
+- **Publicada el 18/12/2026** (Release `v1.1.0`, workflow "App: publicar versión"). Kyo la probó en Windows:
+  login contra el proyecto nuevo y Mi Perfil funcionan. **Falta probar** vincular una cuenta de EUW y el cambio
+  de cuenta con el cliente de League real (los valores de `region-locale` están en `PLATAFORMAS` de lcu.js).
+- El mismo día se **pausó el proyecto viejo**: las 1.0.x ya no se conectan, pero buscan la actualización en
+  GitHub al arrancar (sin pasar por Supabase), descargan la 1.1.0 y la instalan al cerrarse.
 
 ## v1.0.6 (dic 2026): consejos contra todos los campeones
 

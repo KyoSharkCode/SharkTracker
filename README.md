@@ -30,7 +30,7 @@ Riot ──► Edge Functions (cron cada 1–15 min) ──► Base de datos (Su
   - **Edge Functions** (`supabase-app/functions/`): hablan con Riot, OP.GG y Claude. Las automáticas las dispara `pg_cron` con una sola tarea, `tareas-programadas`, cada minuto; sin actividad, el rango y las partidas se consultan cada 15 minutos.
   - **Varias cuentas por persona** (LAN, EUW…): cada cuenta guarda su servidor (`players.plataforma`).
 - **Historial de 30 días**: la limpieza diaria borra partidas y rangos más antiguos (siempre se conserva el último rango de cada cuenta).
-- El proyecto viejo (`supabase/`) sigue encendido mientras el grupo use la app 1.0.x; después se pausa.
+- El proyecto viejo (`supabase/`) está **pausado** desde el 18/12/2026 (se puede restaurar durante 90 días). Su carpeta queda como referencia.
 
 ### Claves y seguridad
 
@@ -61,7 +61,7 @@ app/                      App de escritorio (Electron)
 supabase-app/             Backend actual (proyecto solo para la app)
   functions/<nombre>/     Edge Functions (una carpeta por función, con su index.ts)
   migrations/             Cambios de la base de datos, en orden de fecha
-supabase/                 Proyecto viejo (hasta que se pause)
+supabase/                 Proyecto viejo (pausado, solo referencia)
 docs/                     Mudanza del backend y lista del host
 ```
 

@@ -1,68 +1,88 @@
-# SharkTracker solo para la app: qué se muda y qué se elimina
+# Mudanza del backend (fase 1) y app nativa (fase 2)
 
-Inventario del proyecto de Supabase actual (`mvupiohecvoiwuxwjdrt`) para mudarlo a un proyecto nuevo, que será propiedad de otra persona del grupo, y dejar solo lo que usa la app de escritorio. Revisado el 18/12/2026 con el código de `app/src/`, las Edge Functions de `supabase/functions/` y la base de datos en producción.
+Registro de la mudanza de SharkTracker a un proyecto de Supabase nuevo y plan de la app en Rust.
 
-**Tamaño actual:** 28 MB de base de datos, 60 tablas, 3 vistas, 11 Edge Functions y 6 cron jobs.
+| | |
+|---|---|
+| **Fase 1** | ✅ Terminada el 18/12/2026 |
+| **Fase 2** | Pendiente de empezar (sección 6) |
+| **Proyecto actual** | **SharkTracker** (`fglgafhqugsmdijwsbur`), organización FriendsOrg, East US (North Virginia). Lo creó un amigo del grupo (Owner); Kyo es **Developer**, así no gasta su cupo de proyectos gratis. |
+| **Proyecto viejo** | `mvupiohecvoiwuxwjdrt` (organización de Kyo, eu-central-1). **Pausado el 18/12/2026.** Se puede restaurar desde el panel hasta el **18/03/2027** (90 días); después solo queda la copia de seguridad descargable. |
+
+**Por qué:** el proyecto viejo ocupaba una de las dos plazas del plan gratis de Kyo, que necesitaba para otro proyecto. Se mudó a la organización de un amigo y se recortó a lo que usan la app de escritorio y la portada de la web.
 
 ---
 
-## 1. Qué usa la app hoy
+## 1. Qué hay en el proyecto actual
 
-| Sección de la app | Archivo | Lee directamente | Edge Function |
-|---|---|---|---|
-| Login y cuenta | `auth.js` | `players` (por `user_id`) | — |
-| Mi Perfil | `perfil.js` | `players`, `matches` + `match_participants`, `rank_snapshots`, `rank_latest` (vista), `player_masteries` | — |
-| Pantalla de carga | `auth.js` | — | `pantalla-carga` |
-| Rendimiento frente a tu elo | `auth.js` | `rank_latest`, `elo_referencias_promedio` (vista) | — |
-| Meta | `meta.js` | `meta_tier`, `meta_estado`, `matches` + `match_participants`, `players`, `rank_latest`, `player_masteries` | `meta`, `plan-partida` |
-| Notificaciones | `notificaciones.js` | `challenges`, `challenge_results`, `mission_weeks`, `player_missions`, `prize_claims`, `wallet_tx`, `players` | — |
+### Tablas (25) y vistas (2)
 
-Las secciones **En partida, En Vivo, Clips, Ajustes, consejos, aumentos y habilidades** son 100 % locales y no tocan el backend.
-
-## 2. Lo que se queda
-
-### Tablas (16) y vistas (2)
-
-| Tabla | Para qué |
+| Para | Tablas |
 |---|---|
-| `players` | Jugadores del grupo y su cuenta de Discord (`user_id`) |
-| `rank_snapshots` | Historial de rango; la vista `rank_latest` sale de aquí |
-| `matches`, `match_participants` | Historial de partidas (Mi Perfil y Meta) |
-| `player_masteries` | Maestrías |
-| `live_games` | `sync-matches` la usa para saber cuándo hay partidas en curso |
-| `carga_partidas`, `carga_rangos` | Caché de la pantalla de carga |
-| `ddragon_cache` | Datos estáticos de campeones |
-| `elo_referencias`, `elo_referencias_partidas` | Referencias por elo; la vista `elo_referencias_promedio` sale de aquí |
-| `meta_tier`, `meta_estado`, `meta_campeon` | Meta y tier list |
-| `coach_uso` | Límite de uso del plan de partida con IA |
-| `admins` | Quién puede administrar |
+| Jugadores y acceso | `players`, `discord_autorizados`, `admins` |
+| Rango y partidas | `rank_snapshots` (vista `rank_latest`), `matches`, `match_participants`, `player_masteries` |
+| Pantalla de carga | `carga_partidas`, `carga_rangos`, `ddragon_cache` |
+| Referencias por elo | `elo_referencias`, `elo_referencias_partidas` (vista `elo_referencias_promedio`) |
+| Meta y plan de partida | `meta_tier`, `meta_estado`, `meta_campeon`, `coach_uso` |
+| En partida | `live_games` (lobby completo), `live_status` (quién está jugando) |
+| Portada de la web | `weekly_badges`, `events`, `daily_first_win_state`, `best_matches`, `season_king_state`, `season_king_progress`, `ranking_positions` |
 
-Vistas: `rank_latest`, `elo_referencias_promedio`.
+### Quién puede leer qué
 
-### Edge Functions (8)
+- **Escritura:** solo las Edge Functions y las funciones SQL (con la clave de servicio). Ni la app ni la web escriben directamente.
+- **App (con sesión de Discord):** lee todas las tablas que usa.
+- **Web (sin sesión, rol `anon`):** solo lo que enseña la portada:
+  - De `players`, únicamente las columnas públicas: Riot ID, servidor, ícono, rol, campeones recientes, campeón y skin favoritos y récord de LP. No se ven `user_id` ni `puuid`.
+  - `rank_snapshots`, `rank_latest`, `matches`, `match_participants`, `live_games`, `live_status` y las tablas de la portada (salvo `ranking_positions`).
+- **Login:** solo cuentas de Discord de `discord_autorizados`. Lo comprueba el Auth Hook *Before User Created* (`public.hook_antes_de_crear_usuario`), que rechaza el alta de cualquier otra cuenta. Kyo añade los ID ella misma (Discord → Modo desarrollador → clic derecho en el perfil → «Copiar ID de usuario»).
+- **Realtime:** la web se suscribe a `players`, `rank_snapshots`, `live_status`, `weekly_badges`, `events`, `matches`, `match_participants`, `best_matches` y `daily_first_win_state`.
 
-| Función | Cuándo corre | Secretos |
-|---|---|---|
-| `pantalla-carga` | La llama la app | `RIOT_API_KEY` |
-| `meta` | La llama la app | `ANTHROPIC_API_KEY` (traducción con Claude Haiku 5.5) |
-| `plan-partida` | La llama la app | `ANTHROPIC_API_KEY` |
-| `sync-riot-data` | Cron: cada 1 min con actividad, cada 15 min sin ella | `RIOT_API_KEY`, `CRON_SECRET` |
-| `sync-matches` | Cron: cada 3 min con actividad, cada 15 min sin ella | `RIOT_API_KEY`, `CRON_SECRET` |
-| `sync-live-status` | Cron: cada minuto | `RIOT_API_KEY`, `CRON_SECRET` |
-| `referencias-elo` | Cron: cada 10 min | `RIOT_API_KEY`, `CRON_SECRET` |
-| `meta-tier` | Cron: cada 6 h | `CRON_SECRET` |
+### Edge Functions (`supabase-app/functions/`)
 
-Al mudarlas se adaptaron a cuentas de varios servidores (cada llamada a Riot usa el servidor y la región de la cuenta). Como la portada de la web se queda (decisión del 18/12/2026), conservan los adelantamientos (`ranking_positions`), los `events`, la primera victoria del día (`daily_first_win_state`) y `live_status`.
+| Función | Quién la llama | Verify JWT | Secretos |
+|---|---|---|---|
+| `vincular-cuenta` | App: vincula la cuenta abierta en el cliente de League | Sí | `RIOT_API_KEY` |
+| `pantalla-carga` | App | Sí | `RIOT_API_KEY` |
+| `meta` | App (traduce consejos con Claude Haiku 5.5) | Sí | `ANTHROPIC_API_KEY` |
+| `plan-partida` | App (plan de partida con Claude Sonnet 5.5) | Sí | `ANTHROPIC_API_KEY` |
+| `sync-live-status` | Cron, cada minuto | No | `RIOT_API_KEY`, `CRON_SECRET` |
+| `sync-riot-data` | Cron, cada minuto con actividad y cada 15 min sin ella | No | `RIOT_API_KEY`, `CRON_SECRET` |
+| `sync-matches` | Cron, cada 3 min con actividad y cada 15 min sin ella | No | `RIOT_API_KEY`, `CRON_SECRET` |
+| `referencias-elo` | Cron, cada 10 min (partidas de LAN) | No | `RIOT_API_KEY`, `CRON_SECRET` |
+| `meta-tier` | Cron, cada 6 h | No | `CRON_SECRET` |
+| `importar-datos` | Nadie: sirvió para copiar los datos y responde 410. Se puede borrar desde el panel. | — | — |
 
-### Cron
+Las funciones del cron comprueban la cabecera `x-cron-secret`. Las que hablan con Riot usan el servidor de cada cuenta (`players.plataforma`) y su región (`americas`, `europe`…); el `match_id` lleva el servidor delante (`LA1_…`, `EUW1_…`).
 
-- `tareas-programadas`, reducido a: `sync-live-status`, `sync-riot-data`, `sync-matches` y `referencias-elo`. Se quitan Discord, insignias, Rey de la Temporada, retos y misiones.
+### Cron (`supabase-app/migrations/20261219000000_cron.sql`)
+
+- `tareas-programadas`, cada minuto, llama a `public.tareas_programadas()`:
+  - `sync-live-status` cada minuto.
+  - `sync-riot-data` cada minuto si hubo partidas recientes; si no, cada 15 min.
+  - `sync-matches` cada 3 min si hubo partidas recientes; si no, cada 15 min.
+  - Insignias y Rey de la Temporada (`compute_recent_badges`, `compute_weekly_badges`, `compute_season_king`) cada 3 min.
+  - `referencias-elo` cada 10 min.
 - `meta-tier-cada-6h`.
-- Limpiezas: `cleanup-old-history`, `limpiar-cache-carga`, `limpiar-referencias-elo` y `limpiar-historial-cron`. Hay que adaptar `cleanup_old_history()` a las tablas que quedan.
+- Limpiezas: `cleanup-old-history` (partidas, rangos y eventos de más de 30 días; siempre queda el último rango de cada cuenta), `limpiar-cache-carga`, `limpiar-referencias-elo` y `limpiar-historial-cron`.
 
-## 3. Lo que se elimina
+### Secretos
 
-**Tablas (44) y vista (1):**
+`RIOT_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` están en los *Secrets* de las Edge Functions; `CRON_SECRET` también en *Vault*, que es de donde lo lee el cron. Ninguno está en el repositorio. Gemini ya no se usa.
+
+### Migraciones (`supabase-app/migrations/`, en orden)
+
+| Archivo | Qué hace |
+|---|---|
+| `20261218000000_esquema_app.sql` | Esquema de la app, RLS, acceso por Discord y funciones de limpieza |
+| `20261218010000_plataforma_partidas.sql` | Servidor en `live_games` y `carga_partidas` |
+| `20261219000000_cron.sql` | Tareas programadas |
+| `20261219010000_ranking_publico.sql` | Función pública del primer ranking reducido (la borra la siguiente) |
+| `20261219020000_portada_web.sql` | Tablas, funciones y lectura pública de la portada de la web |
+| `20261219030000_live_status_sin_fk_partida.sql` | Quita una referencia que hacía fallar la primera corrida de cada partida en vivo |
+
+---
+
+## 2. Qué se eliminó
 
 | Grupo | Tablas |
 |---|---|
@@ -70,59 +90,72 @@ Al mudarlas se adaptaron a cuentas de varios servidores (cada llamada a Riot usa
 | Tienda y 🦷 | `shop_items`, `inventory`, `player_cosmetics`, `prize_claims`, `wallet_tx`, vista `wallet_balances`, `reward_settings` |
 | Retos | `challenges`, `challenge_participants`, `challenge_results` |
 | Misiones | `mission_catalog`, `mission_weeks`, `mission_settings`, `player_missions`, `player_rerolls`, `reroll_grants` |
-| Insignias y Rey | `badges`, `player_badges`, `weekly_badges`, `season_king_progress`, `season_king_state` |
+| Insignias del perfil | `badges`, `player_badges` |
 | Discord | `discord_settings`, `discord_outbox`, `discord_sent_keys` |
-| Páginas de la web | `match_details`, `match_ai`, `best_matches`, `profile_ai_advice`, `rewind_games`, `events`, `live_status`, `ranking_positions`, `daily_first_win_state`, `rank_daily`, `rank_peaks`, `splits`, `split_ranks` |
+| Páginas de la web que ya no existen | `match_details`, `match_ai`, `profile_ai_advice`, `rewind_games`, `rank_daily`, `rank_peaks`, `splits`, `split_ranks` |
 | Perfil y vinculación web | `player_profiles`, `claim_requests` |
 
-**Edge Functions (3):** `partida`, `generate-profile-advice` y `admin-add-player` (la sustituye la vinculación automática, ver el punto 4).
+- **Edge Functions:** `partida`, `generate-profile-advice` y `admin-add-player` (la sustituye `vincular-cuenta`).
+- **Funciones SQL:** `discord_tick`, `close_due_challenges`, `recalc_missions_rewards` y las RPC de tienda, retos, misiones y Pickems.
+- **Web:** perfil, partidas, en vivo, retos, Pickems, tienda, overlay de OBS, login y admin. Quedan la portada del ranking (`index.html`) y la descarga de la app (`descargar.html`).
+- **App:** la sección Notificaciones, que dependía de retos, misiones y 🦷.
 
-**Funciones SQL:** `discord_tick`, `compute_recent_badges`, `compute_weekly_badges`, `compute_season_king`, `close_due_challenges` y `recalc_missions_rewards`, junto con las RPC de tienda, retos, misiones y pickems que solo llamaba la web.
+Todo sigue en el historial de git y en el proyecto viejo mientras se pueda restaurar.
 
-**Web:** se quedan solo las páginas que no usan backend (por ejemplo, `descargar.html`). El instalador sigue en GitHub Releases.
+---
 
-## 4. Decisiones
+## 3. Decisiones
 
-### Tomadas
-
-1. **Acceso solo para cuentas autorizadas.** El login sigue siendo con Discord. Una tabla `discord_autorizados` guarda los ID de usuario de Discord permitidos, y un Auth Hook *before user created* rechaza a cualquiera que no esté en la lista. La administradora copia los ID ella misma (Discord → Modo desarrollador → clic derecho en el perfil → «Copiar ID de usuario»), así que los demás no tienen que hacer nada.
-2. **Vinculación automática de la cuenta de LoL.** La app lee la cuenta abierta en el cliente de League (LCU, `app/src/lcu.js`) y ofrece vincularla. Una Edge Function la comprueba con Riot y crea o vincula el jugador. No hay aprobación porque solo entran cuentas autorizadas. Sustituye a `admin-add-player` y `claim_requests`.
-3. **Varias cuentas por persona y varios servidores (LAN y EUW).**
-   - `players` añade la columna `plataforma` (`la1`, `euw1`…). La ruta regional (`americas`, `europe`) se deduce de ella.
-   - Las Edge Functions dejan de usar las constantes fijas `REGION_API` / `REGION_GAME` / `REGION_PARTIDA` (hoy `la1` y `americas`) y usan la plataforma de cada jugador.
-   - Un usuario de Discord puede tener varias filas en `players`. La app muestra la cuenta abierta en el cliente de League y, con el cliente cerrado, un selector. Hay que cambiar las consultas que hoy esperan una sola cuenta (`.eq('user_id', …).maybeSingle()` en `auth.js`, `perfil.js` y `meta.js`).
+1. **Login con Discord solo para cuentas autorizadas** (`discord_autorizados` + Auth Hook). Riot RSO no es posible: exige una clave de producción.
+2. **Vinculación automática de la cuenta de LoL.** La app lee la cuenta abierta en el cliente de League (LCU, `app/src/lcu.js`) y la vincula con `vincular-cuenta`, que la comprueba con Riot. No hay aprobación porque solo entran cuentas autorizadas.
+3. **Varias cuentas por persona y varios servidores** (LAN, EUW…):
+   - Cada fila de `players` guarda su `plataforma` (`la1`, `euw1`…). La cuenta se identifica por Riot ID + servidor.
+   - La app usa la cuenta abierta en el cliente de League; con el cliente cerrado, la última elegida en Ajustes → Cuenta.
+   - Los PUUID dependen de la clave de Riot: el del cliente no coincide con el de la API. Por eso la app envía a las funciones el `puuid` guardado en `players`.
    - Las referencias por elo siguen saliendo de partidas de LAN.
-4. **Región del proyecto:** East US (North Virginia), lo más cercano al grupo (LAN) y a los servidores de Riot de América.
+4. **IA solo con Anthropic:** `plan-partida` con Claude Sonnet 5.5 y la traducción de `meta` con Claude Haiku 5.5.
+5. **Historial de 30 días**, como antes.
+6. **Web pública y sin login:** la portada completa del ranking (decisión de Kyo del 18/12/2026: se quedan las insignias, la primera victoria, la partida del mes, la temporada y el historial de logros) y la pestaña de descarga.
+7. **Región East US**, lo más cercano al grupo (LAN) y a los servidores de Riot de América.
 
-### Pendientes
+---
 
-1. **Notificaciones de la app.** Dependen de retos, misiones y 🦷, que desaparecen. Hay que quitar la sección o dejar solo avisos locales.
-2. ✅ **IA:** todo con la clave de Anthropic. `plan-partida` usa Claude Sonnet 5.5 y `meta` traduce con Claude Haiku 5.5. Gemini se elimina.
-3. **Historial.** Mantener los 30 días actuales o reducirlo.
-4. ✅ **Web:** portada del ranking (pública, sin login, con todas sus secciones) + pestaña de descarga. La portada lee sin sesión solo las tablas y columnas que enseña; el resto de la base sigue cerrado.
+## 4. Cómo se hizo (18/12/2026)
 
-## 5. Pasos de la mudanza
+1. El host creó la organización FriendsOrg (plan Free) y el proyecto, e invitó a Kyo como Developer.
+2. Esquema nuevo en una sola migración, en lugar de las 43 del proyecto viejo.
+3. Datos copiados con una función temporal (`importar-datos`):
+   - 6 usuarios y 7 identidades de `auth`, con su mismo `user_id`, para que nadie tuviera que volver a vincular su cuenta.
+   - `admins`, `coach_uso`, `discord_autorizados`, `players`, `matches`, `match_participants`, `rank_snapshots`, `player_masteries` y `elo_referencias`.
+   - Después, una sola vez, las tablas de la portada (insignias, eventos, primera victoria, partida del mes, Rey de la Temporada, posiciones y estado en partida).
+   - `meta_*`, `ddragon_cache`, `live_games`, `carga_*` y `elo_referencias_partidas` no se copiaron: se regeneran solas.
+4. Funciones desplegadas, secretos configurados y cron activado. Las pruebas devolvieron 200 y la Meta cargó el parche 16.24.
+5. Pasos del host (`docs/checklist-host.md`): proveedor de Discord, URL de retorno, secretos y Auth Hook.
+6. App v1.1.0 publicada (Release `v1.1.0`) y probada por Kyo en Windows (login y Mi Perfil).
+7. Web nueva unida a `main` (PR #81).
+8. Proyecto viejo pausado.
 
-1. **El host** crea la organización en el plan Free y un proyecto, en la región East US (North Virginia), e invita a Kyo con el rol **Developer** (no Owner ni Admin, para no gastar su cupo de proyectos gratis).
-2. **Esquema:** una sola migración nueva con lo que se queda, en lugar de las 43 actuales.
-3. **Datos:** copiar solo las tablas que se quedan.
-4. **Usuarios:** copiar también `auth.users` y `auth.identities`, para que cada cuenta de Discord conserve su `user_id` y siga vinculada a su jugador sin volver a vincularla.
-5. **Funciones y secretos:** desplegar las 8 Edge Functions y configurar `RIOT_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (y el secreto del cron en Vault).
-6. **Login con Discord:**
-   - Crear `discord_autorizados` con los ID del grupo y activar el Auth Hook *before user created*.
-   - Activar el proveedor en el proyecto nuevo.
-   - En el Discord Developer Portal, añadir la URL de retorno `https://<proyecto-nuevo>.supabase.co/auth/v1/callback`.
-   - En Supabase, añadir `sharktracker://auth-callback` a las Redirect URLs.
-7. **Cron:** crear `tareas-programadas` reducido, `meta-tier-cada-6h` y las limpiezas.
-8. **App:** publicar una versión con la nueva `SUPABASE_URL` y `SUPABASE_ANON_KEY` en `app/src/config.js`, sin Notificaciones (o adaptada) y con la vinculación automática y el selector de cuentas del punto 4.
-9. **Comprobar** login, Mi Perfil, pantalla de carga, Meta y plan de partida en partidas reales.
-10. **Pausar** el proyecto viejo una vez que todo el grupo tenga la versión nueva.
+### Pendiente
+
+- **Que el grupo pase a la 1.1.0.** Al pausar el viejo, las 1.0.x ya no pueden conectarse, pero siguen buscando actualizaciones en GitHub al abrirse: descargan la 1.1.0 solas y la instalan al cerrarse; luego cada uno inicia sesión con Discord. Para saber quién ya pasó, mira las sesiones nuevas del proyecto actual (`auth.refresh_tokens` con `created_at` posterior al 18/12/2026 13:48 UTC). Las fechas de `auth.users.last_sign_in_at` anteriores a esa hora vienen copiadas del proyecto viejo.
+- **Probar la vinculación de una cuenta de EUW.**
+- **Borrar `importar-datos`** desde el panel (opcional: ya no hace nada).
+- **Decidir qué hacer con el proyecto viejo antes del 18/03/2027:** dejarlo vencer o descargar su copia de seguridad. Mientras tanto, `supabase/` se queda en el repositorio como referencia.
+
+---
+
+## 5. Si hay que tocar el backend
+
+- **Base de datos:** cada cambio va en un archivo nuevo de `supabase-app/migrations/`, que se ejecuta una vez en el proyecto actual.
+- **Edge Functions:** se despliegan desde `supabase-app/functions/`. Las del cron, con Verify JWT apagado; las de la app, encendido.
+- Si un cambio lleva SQL y funciones, primero el SQL.
+- Kyo es Developer: cambia esquema, funciones y secretos. Si el panel no le deja cambiar algo con ese rol (por ejemplo, ajustes de Auth, miembros o facturación), lo hace el host; ver `docs/checklist-host.md`.
 
 ---
 
 ## 6. Fase 2: app nativa en Rust (decidida el 18/12/2026)
 
-Después de la mudanza del backend (fase 1), la app de Electron se sustituye por una app **100 % nativa en Rust con Slint**.
+La app de Electron se sustituye por una app **100 % nativa en Rust con Slint**.
 
 - **Interfaz:** Slint. Su lenguaje declarativo permite trasladar la identidad Abisal, trae animaciones y soporta varias ventanas: la app, el overlay transparente que deja pasar los clics y el editor del overlay.
 - **Identidad:** se mantiene Abisal (colores, logo y fuentes Unbounded, Albert Sans y Red Hat Mono). Se rehacen la estructura y la experiencia de las pantallas.
@@ -131,27 +164,7 @@ Después de la mudanza del backend (fase 1), la app de Electron se sustituye por
   - Encima va un degradado oscuro Abisal para que el texto se lea bien.
   - El overlay en partida no lleva fondo.
   - «Acerca de» incluye el aviso de proyecto de fans no respaldado por Riot Games.
-- **Incluye desde el diseño:** el login con Discord para cuentas autorizadas, la vinculación automática desde el cliente de League y el selector de cuentas LAN/EUW.
+- **Incluye desde el diseño:** el login con Discord para cuentas autorizadas, la vinculación automática desde el cliente de League y el selector de cuentas LAN/EUW. Usa el mismo backend que la 1.1.0 (sección 1), sin cambios.
 - **Clips:** reproducción con FFmpeg (Slint tiene un ejemplo oficial). La captura y el audio (`nativo/sharkaudio.cpp`) se pasan a Rust.
 - **Licencia de Slint:** gratis para apps de escritorio, mencionando Slint en la app.
 - **Transición:** la última actualización de la app de Electron descarga el instalador de la versión en Rust.
-
----
-
-## 7. Estado de la fase 1 (actualizado el 19/12/2026)
-
-Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg. Kyo es Developer.
-
-- ✅ **Esquema aplicado:** `supabase-app/migrations/20261218000000_esquema_app.sql` y `20261218010000_plataforma_partidas.sql`. Incluye `discord_autorizados`, `players.plataforma`, RLS de solo lectura con sesión y el hook `hook_antes_de_crear_usuario` (probado).
-- ✅ **Datos copiados:** 6 usuarios y 7 identidades (con su mismo `user_id`), `admins`, `coach_uso`, `discord_autorizados` (los 6 del grupo), `players`, `matches` (32), `match_participants` (54), `rank_snapshots` (21), `player_masteries` (18) y `elo_referencias` (510).
-  - No se copian `meta_*`, `ddragon_cache`, `live_games`, `carga_*` ni `elo_referencias_partidas`: se regeneran solos.
-  - La función temporal `importar-datos` quedó desactivada (responde 410). Se puede borrar desde el panel.
-- ✅ **Funciones adaptadas** en `supabase-app/functions/` (todas pasan `deno check`): sync-riot-data, sync-matches, sync-live-status, pantalla-carga, meta, plan-partida, meta-tier, referencias-elo y la nueva vincular-cuenta.
-- ⏳ **Pendiente:**
-  1. ✅ Las 9 funciones están desplegadas. `verify_jwt` desactivado en las del cron (sync-*, referencias-elo, meta-tier) y activado en las de la app. Se creó la fila `meta_estado` (id 1).
-  2. Secretos `RIOT_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (Gemini ya no se usa: `meta` traduce el consejo de enfrentamiento con Claude Haiku 5.5). ✅ `CRON_SECRET` ya está en Vault (generado en el servidor). El mismo valor se copia al secreto de las funciones desde el SQL Editor: `select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET';`
-  3. Pasos del host (`docs/checklist-host.md`) y nueva URL de retorno en el Discord Developer Portal.
-  4. ✅ Cron activo (`supabase-app/migrations/20261219000000_cron.sql`): `tareas-programadas` cada minuto, `meta-tier` cada 6 h y las limpiezas. Probado: las funciones responden 200 con los secretos nuevos y la Meta cargó el parche 16.24.
-  5. ✅ App v1.1.0 (en la rama, build de prueba lista, **sin publicar**): proyecto nuevo, varias cuentas con la activa según el cliente de League, "Vincular" en Ajustes → Cuenta, `puuid` guardado hacia pantalla-carga y plan-partida, y sin Notificaciones. Falta probarla en Windows y publicarla.
-  6. ✅ Web: portada del ranking + Descargar. `supabase-app/migrations/20261219020000_portada_web.sql` recupera del proyecto viejo las tablas y funciones de la portada (insignias, Rey de la Temporada, partida del mes, eventos, estado en partida) con lectura pública; sus datos se copiaron una vez. `20261219030000_live_status_sin_fk_partida.sql` quita una referencia que hacía fallar la primera corrida de cada partida.
-  7. Pausar el proyecto viejo cuando todo el grupo tenga la 1.1.0.
