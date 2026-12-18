@@ -1,5 +1,5 @@
 // Edge Function: resolver PUUID y sincronizar rango/LP por cola de cada cuenta
-// (LAN, EUW u otro servidor según players.plataforma).
+// (LAN, EUW u otro servidor según players.plataforma), con récords y adelantamientos.
 // Corre cada 1 min vía Cron Trigger (pg_cron + pg_net). Las maestrías
 // se actualizan solo cada 30 min (ver MASTERY_EVERY_MIN).
 
@@ -15,8 +15,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 // este header secreto — solo el cron job lo conoce.
 const CRON_SECRET = Deno.env.get('CRON_SECRET')!;
 
-// Cada cuenta guarda su servidor (players.plataforma: la1, euw1…). La ruta
-// regional (americas, europe…) se deduce de él.
+// Cada cuenta guarda su servidor (players.plataforma: la1, euw1…). La ruta regional sale de él.
 const REGIONAL: Record<string, string> = {
   la1: 'americas', la2: 'americas', na1: 'americas', br1: 'americas',
   euw1: 'europe', eun1: 'europe', tr1: 'europe', ru: 'europe', me1: 'europe',
@@ -199,9 +198,17 @@ Deno.serve(async (req) => {
         if (queueType === 'RANKED_SOLO_5x5') {
           const eloActual = eloScore(tier, division, lp);
           if (eloActual !== null && (player.record_lp_score === null || eloActual > player.record_lp_score)) {
+            const esRecordNuevo = player.record_lp_score !== null; // false = primera corrida, no hay "récord" que batir todavía
             const label = `${tier} ${division}`.trim() + (lp ? ` (${lp} LP)` : '');
             const { error: recErr } = await supabase.from('players').update({ record_lp_score: eloActual, record_lp_label: label }).eq('id', player.id);
-            if (recErr) log.push(`ERROR ${player.riot_game_name}: récord -> ${recErr.message}`);
+            if (recErr) {
+              log.push(`ERROR ${player.riot_game_name}: récord -> ${recErr.message}`);
+            } else if (esRecordNuevo) {
+              await supabase.from('events').insert({
+                type: 'record_lp', category: 'record_lp', player_id: player.id, detail: label,
+              });
+              log.push(`${player.riot_game_name}: nuevo récord de temporada (${label})`);
+            }
           }
         }
       }
@@ -236,6 +243,52 @@ Deno.serve(async (req) => {
     } catch (e) {
       log.push(`ERROR ${player.riot_game_name}: ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  // ── Adelantamientos de ranking (SoloQ) ──────────────────────────
+  // Compara la posición de ESTA corrida contra la de la corrida
+  // anterior (guardada en ranking_positions) para detectar quién
+  // superó a quién. No pide nada nuevo a Riot — usa el último rango
+  // de cada jugador que ya quedó en memoria arriba.
+  const eloPorJugador = new Map<string, number>();
+  for (const row of ultimo.values()) {
+    if (row.queue_type === 'RANKED_SOLO_5x5' && row.elo_score !== null) eloPorJugador.set(row.player_id, row.elo_score);
+  }
+  const ordenados = [...eloPorJugador.entries()].sort((a, b) => b[1] - a[1]);
+  const posicionActual = new Map<string, number>();
+  ordenados.forEach(([playerId], idx) => posicionActual.set(playerId, idx + 1));
+
+  const { data: posicionesPrevias } = await supabase.from('ranking_positions').select('player_id, position');
+  const posicionAnterior = new Map<string, number>((posicionesPrevias ?? []).map((p) => [p.player_id, p.position]));
+
+  const paresNotificados = new Set<string>();
+  for (const [playerIdI, posNowI] of posicionActual) {
+    const posPrevI = posicionAnterior.get(playerIdI);
+    if (posPrevI === undefined || posNowI >= posPrevI) continue;
+    for (const [playerIdJ, posNowJ] of posicionActual) {
+      if (playerIdJ === playerIdI) continue;
+      const posPrevJ = posicionAnterior.get(playerIdJ);
+      if (posPrevJ === undefined) continue;
+      if (!(posPrevI > posPrevJ && posNowI < posNowJ)) continue;
+      const clave = [playerIdI, playerIdJ].sort().join('-');
+      if (paresNotificados.has(clave)) continue;
+      paresNotificados.add(clave);
+
+      await supabase.from('events').insert({
+        type: 'adelantamiento', category: 'adelantamiento',
+        player_id: playerIdI, previous_player_id: playerIdJ, detail: null,
+      });
+      log.push(`Adelantamiento: ${playerIdI} superó a ${playerIdJ}`);
+    }
+  }
+
+  // Solo se guardan las posiciones que cambiaron.
+  const cambiadas = [...posicionActual]
+    .filter(([playerId, position]) => posicionAnterior.get(playerId) !== position)
+    .map(([playerId, position]) => ({ player_id: playerId, position, updated_at: new Date().toISOString() }));
+  if (cambiadas.length) {
+    const { error: posErr } = await supabase.from('ranking_positions').upsert(cambiadas);
+    if (posErr) log.push(`ERROR posiciones: ${posErr.message}`);
   }
 
   return new Response(JSON.stringify({ ok: true, log: lineas }, null, 2), {

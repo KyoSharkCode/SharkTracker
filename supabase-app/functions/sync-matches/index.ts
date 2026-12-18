@@ -1,6 +1,6 @@
-// Edge Function: historial de partidas de cada cuenta (todos los modos y
-// cualquier servidor). Guarda en matches + match_participants.
-// La llama tareas_programadas() cada 3 min con actividad, cada 15 sin ella.
+// Edge Function (cron, vía tareas_programadas): historial de partidas de todos los modos y
+// servidores. Guarda en matches + match_participants y genera los eventos de logros,
+// primera victoria del día y Égida.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -57,10 +57,87 @@ async function calcularLpChange(playerId: string, endedAtIso: string): Promise<n
   return despues.elo_score - antes.elo_score;
 }
 
+// Día de referencia = 6AM hora de España (mismo criterio que "Sin
+// Rendirse" en compute_recent_badges, pero calculado en JS porque
+// esta función sí necesita cruzarlo contra timestamps de partidas).
+function offsetMadridMinutos(fecha: Date): number {
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', timeZoneName: 'shortOffset' }).formatToParts(fecha);
+  const match = (partes.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+1').match(/GMT([+-]\d+)/);
+  return (match ? parseInt(match[1]) : 1) * 60;
+}
+function inicioDiaMadridUTC(fecha: Date): Date {
+  const offsetMin = offsetMadridMinutos(fecha);
+  const muroMadrid = new Date(fecha.getTime() + offsetMin * 60000);
+  const hora = muroMadrid.getUTCHours();
+  const inicioMuro = new Date(Date.UTC(
+    muroMadrid.getUTCFullYear(), muroMadrid.getUTCMonth(), muroMadrid.getUTCDate() - (hora < 6 ? 1 : 0), 6, 0, 0
+  ));
+  return new Date(inicioMuro.getTime() - offsetMin * 60000);
+}
+
+async function diagnostico(nombre: string): Promise<Response> {
+  const { data: jugadores } = await supabase.from('players')
+    .select('id, riot_game_name, riot_tag_line, puuid, plataforma').ilike('riot_game_name', `${nombre}%`);
+  const salida: any[] = [];
+  for (const j of jugadores ?? []) {
+    const r: any = { jugador: `${j.riot_game_name}#${j.riot_tag_line}`, puuid_inicio: j.puuid?.slice(0, 12) ?? null };
+    const intento = async (clave: string, fn: () => Promise<any>) => {
+      try { r[clave] = await fn(); } catch (e) { r[clave] = `ERROR: ${e instanceof Error ? e.message.replace(RIOT_API_KEY, '***') : e}`; }
+    };
+    const REGION_API = regionDe(j.plataforma);
+    if (j.puuid) {
+      // ¿De qué cuenta es el PUUID guardado?
+      await intento('cuenta_del_puuid', async () => {
+        const a = await riotFetch(`https://${REGION_API}.api.riotgames.com/riot/account/v1/accounts/by-puuid/${j.puuid}`);
+        return `${a.gameName}#${a.tagLine}`;
+      });
+      const desde = Math.floor((Date.now() - HISTORY_DAYS * 86400000) / 1000);
+      await intento('ids_30_dias', () => riotFetch(
+        `https://${REGION_API}.api.riotgames.com/lol/match/v5/matches/by-puuid/${j.puuid}/ids?startTime=${desde}&start=0&count=${MATCH_HISTORY_COUNT}`));
+      await intento('ids_sin_filtro', () => riotFetch(
+        `https://${REGION_API}.api.riotgames.com/lol/match/v5/matches/by-puuid/${j.puuid}/ids?start=0&count=${MATCH_HISTORY_COUNT}`));
+      // ARAM: Caos (cola 2400): ¿la lista con filtro de cola sí la trae?
+      await intento('ids_cola_2400', () => riotFetch(
+        `https://${REGION_API}.api.riotgames.com/lol/match/v5/matches/by-puuid/${j.puuid}/ids?queue=2400&start=0&count=${MATCH_HISTORY_COUNT}`));
+      await intento('ids_cola_450', () => riotFetch(
+        `https://${REGION_API}.api.riotgames.com/lol/match/v5/matches/by-puuid/${j.puuid}/ids?queue=450&start=0&count=${MATCH_HISTORY_COUNT}`));
+      // ¿Se pueden pedir por id las partidas suyas que vimos en vivo?
+      const { data: vivas } = await supabase.from('live_games').select('game_id, plataforma, participants').order('updated_at', { ascending: false }).limit(200);
+      const suyas = (vivas ?? []).filter((v: any) => JSON.stringify(v.participants ?? []).includes(j.riot_game_name.trim())).slice(0, 3);
+      r.vistas_en_vivo_por_id = [];
+      for (const v of suyas) {
+        const id = `${String(v.plataforma ?? 'la1').toUpperCase()}_${v.game_id}`;
+        const res = await fetch(`https://${regionDePartida(id)}.api.riotgames.com/lol/match/v5/matches/${id}`, { headers: { 'X-Riot-Token': RIOT_API_KEY } });
+        const md = res.ok ? await res.json() : null;
+        r.vistas_en_vivo_por_id.push({ match_id: id, http: res.status, cola: md?.info?.queueId ?? null,
+          esta_el: md ? (md.info?.participants ?? []).some((p: any) => p.puuid === j.puuid) : null });
+      }
+      const todos = [...new Set([...(Array.isArray(r.ids_30_dias) ? r.ids_30_dias : []), ...(Array.isArray(r.ids_sin_filtro) ? r.ids_sin_filtro : [])])];
+      const { data: guardadas } = todos.length ? await supabase.from('matches').select('match_id').in('match_id', todos) : { data: [] };
+      const { data: conEl } = todos.length ? await supabase.from('match_participants').select('match_id').eq('player_id', j.id).in('match_id', todos) : { data: [] };
+      r.guardadas = (guardadas ?? []).map((m: any) => m.match_id);
+      r.con_el = (conEl ?? []).map((m: any) => m.match_id);
+    }
+    // ¿Qué cuenta corresponde HOY a su Riot ID?
+    await intento('puuid_de_su_riot_id', async () => {
+      const a = await riotFetch(`https://${REGION_API}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(j.riot_game_name.trim())}/${encodeURIComponent(j.riot_tag_line.trim())}`);
+      return { inicio: a.puuid.slice(0, 12), igual_al_guardado: a.puuid === j.puuid };
+    });
+    salida.push(r);
+  }
+  return new Response(JSON.stringify(salida.length ? salida : { error: `No hay jugadores que empiecen por "${nombre}"` }, null, 2),
+    { headers: { 'Content-Type': 'application/json' } });
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== CRON_SECRET) {
     return new Response('Unauthorized', { status: 401 });
   }
+
+  // Modo diagnóstico (a mano, desde el SQL Editor): body {"diagnostico": "nombre"}.
+  // No guarda nada: dice qué cuenta es el PUUID guardado y qué partidas lista Riot.
+  const cuerpo = await req.json().catch(() => ({}));
+  if (cuerpo?.diagnostico) return diagnostico(String(cuerpo.diagnostico));
 
   const { data: players, error } = await supabase
     .from('players')
@@ -82,6 +159,12 @@ Deno.serve(async (req) => {
   // Cada línea se escribe también en Supabase → Edge Functions → sync-matches → Logs.
   const lineas: string[] = [];
   const log = { push: (texto: string) => { lineas.push(texto); console.log(`[sync-matches] ${texto}`); } };
+  // Inserta un evento y lo anota en el log (o anota el error si falló).
+  const evento = async (row: Record<string, unknown>, texto: string) => {
+    const { error } = await supabase.from('events').insert(row);
+    log.push(error ? `ERROR evento (${texto}): ${error.message}` : texto);
+  };
+  const diaInicio = inicioDiaMadridUTC(new Date());
   // Nombres de rol oficiales del sitio: TOP / JUNGLE / MID / ADC / SUPPORT.
   const mapaRoles: Record<string, string> = { TOP: 'TOP', JUNGLE: 'JUNGLE', MIDDLE: 'MID', BOTTOM: 'ADC', UTILITY: 'SUPPORT' };
 
@@ -215,10 +298,15 @@ Deno.serve(async (req) => {
         const endedAtMs = info.gameEndTimestamp ?? (info.gameCreation + info.gameDuration * 1000);
         const endedAtIso = new Date(endedAtMs).toISOString();
 
+        // Los logros y la primera victoria se aplican solo DESPUÉS de guardar
+        // bien la partida (ver abajo), para no avisar de algo que no quedó guardado.
+        const efectos: (() => Promise<void>)[] = [];
+
         const rows = [];
         for (const pp of info.participants ?? []) {
           const playerId = puuidToPlayerId.get(pp.puuid);
           if (!playerId) continue; // no es del grupo, se ignora
+          const nombreCorto = playerIdToName.get(playerId) ?? '';
 
           const estilos = pp.perks?.styles ?? [];
           const teamTotal = teamDamageTotals[pp.teamId] ?? 0;
@@ -232,6 +320,53 @@ Deno.serve(async (req) => {
           // LP ganado/perdido — solo tiene sentido en SoloQ (420),
           // el resto de colas se queda en null (no manejan LP).
           const lpChange = info.queueId === 420 ? await calcularLpChange(playerId, endedAtIso) : null;
+
+          // ── Logros de una sola partida — como esta fila solo se arma
+          // para partidas genuinamente NUEVAS, cada logro se dispara
+          // una única vez, sin necesidad de guardar estado aparte.
+          if (pp.deaths === 0 && (pp.kills > 0 || pp.assists > 0)) {
+            efectos.push(() => evento({
+              type: 'logro_partida', category: `perfecta:${matchId}`,
+              player_id: playerId, detail: `${pp.championName} · ${pp.kills}/${pp.deaths}/${pp.assists}`,
+            }, `${nombreCorto}: Partida Perfecta (${pp.championName})`));
+          }
+          if ((pp.challenges?.flawlessAces ?? 0) > 0) {
+            efectos.push(() => evento({
+              type: 'logro_partida', category: `ace:${matchId}`,
+              player_id: playerId, detail: `${pp.championName} aniquiló al equipo rival sin bajas propias`,
+            }, `${nombreCorto}: Ace Perfecto (${pp.championName})`));
+          }
+          if ((pp.nexusKills ?? 0) > 0) {
+            efectos.push(() => evento({
+              type: 'logro_partida', category: `terminador:${matchId}`,
+              player_id: playerId, detail: `${pp.championName} dio el golpe final al Nexus`,
+            }, `${nombreCorto}: Terminador (${pp.championName})`));
+          }
+
+          // ── Primera victoria del día (SoloQ, día = 6AM España) ──
+          if (pp.win && info.queueId === 420 && endedAtMs >= diaInicio.getTime()) efectos.push(async () => {
+            const { data: estado, error: estErr } = await supabase.from('daily_first_win_state').select('*').limit(1).maybeSingle();
+            if (estErr) { log.push(`ERROR primera victoria (${nombreCorto}): ${estErr.message}`); return; }
+            const mismoDia = estado?.day_start && new Date(estado.day_start).getTime() === diaInicio.getTime();
+            const wonAtActual = mismoDia && estado?.won_at ? new Date(estado.won_at).getTime() : null;
+            if (!mismoDia || wonAtActual === null || endedAtMs < wonAtActual) {
+              const jugadorAnterior = mismoDia ? estado?.player_id ?? null : null;
+              const { error: fwErr } = await supabase.from('daily_first_win_state').update({
+                day_start: diaInicio.toISOString(), player_id: playerId, won_at: endedAtIso,
+                champion: pp.championName, kills: pp.kills, deaths: pp.deaths, assists: pp.assists,
+                summoner_spells: [pp.summoner1Id, pp.summoner2Id],
+                team: pp.teamId === 100 ? 'blue' : 'red',
+                duration_seconds: info.gameDuration,
+              }).eq('singleton', true);
+              if (fwErr) { log.push(`ERROR primera victoria (${nombreCorto}): ${fwErr.message}`); return; }
+              if (jugadorAnterior !== playerId) {
+                await evento({
+                  type: 'primera_victoria_dia', category: 'primera_victoria_dia',
+                  player_id: playerId, previous_player_id: jugadorAnterior, detail: null,
+                }, `${nombreCorto}: primera victoria del día`);
+              }
+            }
+          });
 
           rows.push({
             match_id: matchId,
@@ -306,9 +441,13 @@ Deno.serve(async (req) => {
         yaGuardadas.add(matchId);
         conEl.add(matchId);
         if (soloFaltaEl) {
+          // Partida vieja que se rellena: sin logros ni avisos (ya pasaron).
           log.push(`Partida ${matchId} ya estaba guardada sin ${player.riot_game_name}: se le añadió`);
           continue;
         }
+
+        // Ya está todo guardado: ahora sí, logros y primera victoria.
+        for (const efecto of efectos) await efecto();
 
         log.push(`Nueva partida ${matchId} (${QUEUE_NAMES[info.queueId] ?? info.queueId}) — ${rows.length} jugador(es) del grupo`);
       }
@@ -377,6 +516,15 @@ Deno.serve(async (req) => {
             await supabase.from('match_participants').update({
               extra_stats: { ...(v.extra_stats ?? {}), posible_egida: esEgida },
             }).eq('id', v.id);
+            // Evento para el Historial de Logros — solo al detectarla por
+            // primera vez (no cada vez que se recalcula la ventana).
+            if (esEgida && !yaEstabaMarcada) {
+              await supabase.from('events').insert({
+                type: 'posible_egida', category: 'posible_egida',
+                player_id: player.id, detail: `${v.champion} · +${v.lp_change} LP`,
+              });
+              log.push(`${player.riot_game_name}: posible Égida de Valor (+${v.lp_change} LP)`);
+            }
           }
         }
       }
