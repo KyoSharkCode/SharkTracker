@@ -78,33 +78,44 @@ Simplificaciones al mudarlas:
 | Páginas de la web | `match_details`, `match_ai`, `best_matches`, `profile_ai_advice`, `rewind_games`, `events`, `live_status`, `ranking_positions`, `daily_first_win_state`, `rank_daily`, `rank_peaks`, `splits`, `split_ranks` |
 | Perfil y vinculación web | `player_profiles`, `claim_requests` |
 
-**Edge Functions (3):** `partida`, `generate-profile-advice` y `admin-add-player` (ver el punto 4.1).
+**Edge Functions (3):** `partida`, `generate-profile-advice` y `admin-add-player` (la sustituye la vinculación automática, ver el punto 4).
 
 **Funciones SQL:** `discord_tick`, `compute_recent_badges`, `compute_weekly_badges`, `compute_season_king`, `close_due_challenges` y `recalc_missions_rewards`, junto con las RPC de tienda, retos, misiones y pickems que solo llamaba la web.
 
 **Web:** se quedan solo las páginas que no usan backend (por ejemplo, `descargar.html`). El instalador sigue en GitHub Releases.
 
-## 4. Decisiones pendientes
+## 4. Decisiones
 
-1. **Alta de jugadores.** Hoy se hace desde la web: `admin.html` añade la cuenta de LoL (`admin-add-player`) y `login.html` la vincula a Discord con aprobación (`claim_requests`). Sin web hay dos opciones:
-   - **A.** La administradora da de alta con un script o SQL (el grupo es pequeño: 6 jugadores).
-   - **B.** Añadir a la app una pantalla «Vincular mi cuenta de LoL».
-2. **Notificaciones de la app.** Dependen de retos, misiones y 🦷, que desaparecen. Hay que quitar la sección o dejar solo avisos locales.
-3. **IA.** `meta` usa Gemini y `plan-partida` usa Anthropic. Decidir si se mantienen y quién pone las claves.
-4. **Historial.** Mantener los 30 días actuales o reducirlo.
+### Tomadas
+
+1. **Acceso solo para cuentas autorizadas.** El login sigue siendo con Discord. Una tabla `discord_autorizados` guarda los ID de usuario de Discord permitidos, y un Auth Hook *before user created* rechaza a cualquiera que no esté en la lista. La administradora copia los ID ella misma (Discord → Modo desarrollador → clic derecho en el perfil → «Copiar ID de usuario»), así que los demás no tienen que hacer nada.
+2. **Vinculación automática de la cuenta de LoL.** La app lee la cuenta abierta en el cliente de League (LCU, `app/src/lcu.js`) y ofrece vincularla. Una Edge Function la comprueba con Riot y crea o vincula el jugador. No hay aprobación porque solo entran cuentas autorizadas. Sustituye a `admin-add-player` y `claim_requests`.
+3. **Varias cuentas por persona y varios servidores (LAN y EUW).**
+   - `players` añade la columna `plataforma` (`la1`, `euw1`…). La ruta regional (`americas`, `europe`) se deduce de ella.
+   - Las Edge Functions dejan de usar las constantes fijas `REGION_API` / `REGION_GAME` / `REGION_PARTIDA` (hoy `la1` y `americas`) y usan la plataforma de cada jugador.
+   - Un usuario de Discord puede tener varias filas en `players`. La app muestra la cuenta abierta en el cliente de League y, con el cliente cerrado, un selector. Hay que cambiar las consultas que hoy esperan una sola cuenta (`.eq('user_id', …).maybeSingle()` en `auth.js`, `perfil.js` y `meta.js`).
+   - Las referencias por elo siguen saliendo de partidas de LAN.
+4. **Región del proyecto:** East US (North Virginia), lo más cercano al grupo (LAN) y a los servidores de Riot de América.
+
+### Pendientes
+
+1. **Notificaciones de la app.** Dependen de retos, misiones y 🦷, que desaparecen. Hay que quitar la sección o dejar solo avisos locales.
+2. **IA.** `meta` usa Gemini y `plan-partida` usa Anthropic. Decidir si se mantienen y quién pone las claves.
+3. **Historial.** Mantener los 30 días actuales o reducirlo.
 
 ## 5. Pasos de la mudanza
 
-1. **El host** crea la organización en el plan Free y un proyecto, en la región `eu-central-1` como el actual, e invita a Kyo con el rol **Developer** (no Owner ni Admin, para no gastar su cupo de proyectos gratis).
+1. **El host** crea la organización en el plan Free y un proyecto, en la región East US (North Virginia), e invita a Kyo con el rol **Developer** (no Owner ni Admin, para no gastar su cupo de proyectos gratis).
 2. **Esquema:** una sola migración nueva con lo que se queda, en lugar de las 43 actuales.
 3. **Datos:** copiar solo las tablas que se quedan.
 4. **Usuarios:** copiar también `auth.users` y `auth.identities`, para que cada cuenta de Discord conserve su `user_id` y siga vinculada a su jugador sin volver a vincularla.
 5. **Funciones y secretos:** desplegar las 8 Edge Functions y configurar `RIOT_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (y el secreto del cron en Vault).
 6. **Login con Discord:**
+   - Crear `discord_autorizados` con los ID del grupo y activar el Auth Hook *before user created*.
    - Activar el proveedor en el proyecto nuevo.
    - En el Discord Developer Portal, añadir la URL de retorno `https://<proyecto-nuevo>.supabase.co/auth/v1/callback`.
    - En Supabase, añadir `sharktracker://auth-callback` a las Redirect URLs.
 7. **Cron:** crear `tareas-programadas` reducido, `meta-tier-cada-6h` y las limpiezas.
-8. **App:** publicar una versión con la nueva `SUPABASE_URL` y `SUPABASE_ANON_KEY` en `app/src/config.js`, sin Notificaciones (o adaptada) y con la decisión del punto 4.1.
+8. **App:** publicar una versión con la nueva `SUPABASE_URL` y `SUPABASE_ANON_KEY` en `app/src/config.js`, sin Notificaciones (o adaptada) y con la vinculación automática y el selector de cuentas del punto 4.
 9. **Comprobar** login, Mi Perfil, pantalla de carga, Meta y plan de partida en partidas reales.
 10. **Pausar** el proyecto viejo una vez que todo el grupo tenga la versión nueva.
