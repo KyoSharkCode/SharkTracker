@@ -137,3 +137,21 @@ Después de la mudanza del backend (fase 1), la app de Electron se sustituye por
 - **Clips:** reproducción con FFmpeg (Slint tiene un ejemplo oficial). La captura y el audio (`nativo/sharkaudio.cpp`) se pasan a Rust.
 - **Licencia de Slint:** gratis para apps de escritorio, mencionando Slint en la app.
 - **Transición:** la última actualización de la app de Electron descarga el instalador de la versión en Rust.
+
+---
+
+## 7. Estado de la fase 1 (18/12/2026, en pausa)
+
+Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg. Kyo es Developer.
+
+- ✅ **Esquema aplicado:** `supabase-app/migrations/20261218000000_esquema_app.sql` y `20261218010000_plataforma_partidas.sql`. Incluye `discord_autorizados`, `players.plataforma`, RLS de solo lectura con sesión y el hook `hook_antes_de_crear_usuario` (probado).
+- ✅ **Datos copiados:** 6 usuarios y 7 identidades (con su mismo `user_id`), `admins`, `coach_uso`, `discord_autorizados` (los 6 del grupo), `players`, `matches` (32), `match_participants` (54), `rank_snapshots` (21), `player_masteries` (18) y `elo_referencias` (510).
+  - No se copian `meta_*`, `ddragon_cache`, `live_games`, `carga_*` ni `elo_referencias_partidas`: se regeneran solos.
+  - La función temporal `importar-datos` quedó desactivada (responde 410). Se puede borrar desde el panel.
+- ✅ **Funciones adaptadas** en `supabase-app/functions/` (todas pasan `deno check`): sync-riot-data, sync-matches, sync-live-status, pantalla-carga, meta, plan-partida, meta-tier, referencias-elo y la nueva vincular-cuenta.
+- ⏳ **Pendiente:**
+  1. Desplegar las 9 funciones. `verify_jwt` desactivado en las del cron (sync-*, referencias-elo, meta-tier) y activado en las de la app.
+  2. Secretos `RIOT_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET`. El mismo `CRON_SECRET` va también en Vault.
+  3. Pasos del host (`docs/checklist-host.md`) y nueva URL de retorno en el Discord Developer Portal.
+  4. Cron: `tareas-programadas` cada minuto, `meta-tier` cada 6 h y las limpiezas.
+  5. App: nueva URL y clave, vinculación automática, selector de cuentas y sin Notificaciones. **La app debe mandar el `puuid` guardado en `players`** (el del LCU es distinto: Riot cifra el PUUID por key). Para saber qué cuenta está abierta, compara el Riot ID del cliente con `riot_game_name`/`riot_tag_line`.
