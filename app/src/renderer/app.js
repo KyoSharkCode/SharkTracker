@@ -86,35 +86,95 @@ function renderAuth(state) {
   $('acct-discord-name').textContent = discord.username && discord.username !== discord.name
     ? `${discord.name} · @${discord.username}` : discord.name;
 
-  const lolIcon = $('acct-lol-icon');
-  const lolBadge = $('acct-lol-badge');
-  lolIcon.textContent = '';
-  if (player) {
-    $('acct-lol-name').textContent = player.riot_game_name;
-    const tag = document.createElement('span');
-    tag.className = 'tag';
-    tag.textContent = ` #${player.riot_tag_line}`;
-    $('acct-lol-name').appendChild(tag);
-    $('acct-lol-sub').textContent = 'Cuenta de League of Legends · LAN · vinculada en SharkTracker';
-    if (player.icon_id) {
-      const img = document.createElement('img');
-      img.alt = '';
-      img.src = profileIconUrl(player.icon_id);
-      img.onerror = () => { img.remove(); lolIcon.textContent = player.riot_game_name.slice(0, 2).toUpperCase(); };
-      lolIcon.appendChild(img);
-    } else {
-      lolIcon.textContent = player.riot_game_name.slice(0, 2).toUpperCase();
-    }
-    lolBadge.classList.remove('off');
-    lolBadge.lastChild.textContent = 'Vinculada';
+  pintarCuentas(state);
+}
+
+// --- Ajustes → Cuenta: tus cuentas de LoL ---
+// La "en uso" es la abierta en el cliente de League; con el cliente cerrado, la que elijas aquí.
+const SERVIDORES = { la1: 'LAN', la2: 'LAS', na1: 'NA', br1: 'BR', euw1: 'EUW', eun1: 'EUNE', tr1: 'TR', ru: 'RU', kr: 'KR', jp1: 'JP', oc1: 'OCE', me1: 'ME' };
+const servidor = (p) => SERVIDORES[p] ?? String(p ?? '').toUpperCase();
+
+function filaCuenta(cuenta, enUso) {
+  const fila = document.createElement('div');
+  fila.className = 'acctrow';
+  const icono = document.createElement('div');
+  icono.className = 'accic acclol';
+  const iniciales = cuenta.riot_game_name.slice(0, 2).toUpperCase();
+  if (cuenta.icon_id) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = profileIconUrl(cuenta.icon_id);
+    img.onerror = () => { img.remove(); icono.textContent = iniciales; };
+    icono.append(img);
   } else {
-    $('acct-lol-name').textContent = 'League of Legends';
-    $('acct-lol-sub').textContent = 'Todavía no vinculaste tu cuenta de LoL: hazlo en la web de SharkTracker.';
-    lolIcon.textContent = 'LoL';
-    lolBadge.classList.add('off');
-    lolBadge.lastChild.textContent = 'Sin vincular';
+    icono.textContent = iniciales;
+  }
+  const textos = document.createElement('div');
+  const nombre = document.createElement('div');
+  nombre.className = 'accnm';
+  nombre.textContent = cuenta.riot_game_name;
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  tag.textContent = ` #${cuenta.riot_tag_line}`;
+  nombre.append(tag);
+  const sub = document.createElement('div');
+  sub.className = 'accsub';
+  sub.textContent = `League of Legends · ${servidor(cuenta.plataforma)}`;
+  textos.append(nombre, sub);
+  fila.append(icono, textos);
+  if (enUso) {
+    const badge = document.createElement('span');
+    badge.className = 'accbadge';
+    badge.innerHTML = '<span class="pd"></span>';
+    badge.append(document.createTextNode('En uso'));
+    fila.append(badge);
+  } else {
+    const usar = document.createElement('button');
+    usar.type = 'button';
+    usar.className = 'checkbtn';
+    usar.textContent = 'Usar esta';
+    usar.addEventListener('click', async () => {
+      usar.disabled = true;
+      renderAuth(await window.sharkTracker.auth.elegirCuenta(cuenta.id));
+    });
+    fila.append(usar);
+  }
+  return fila;
+}
+
+function pintarCuentas(state) {
+  const lista = $('acct-lol-lista');
+  const cuentas = state.cuentas ?? [];
+  lista.replaceChildren(...cuentas.map((c) => filaCuenta(c, c.id === state.player?.id)));
+  if (!cuentas.length) {
+    const vacia = document.createElement('div');
+    vacia.className = 'acctrow';
+    vacia.innerHTML = '<div class="accic acclol">LoL</div><div><div class="accnm">League of Legends</div><div class="accsub">Todavía no vinculaste ninguna cuenta: abre el cliente de League con tu cuenta y pulsa Vincular.</div></div><span class="accbadge off"><span class="pd"></span>Sin vincular</span>';
+    lista.append(vacia);
+  }
+  const abierta = state.lolAbierta;
+  $('acct-vincular').hidden = !abierta || abierta.vinculada;
+  if (abierta && !abierta.vinculada) {
+    $('acct-vincular-nm').textContent = `${abierta.gameName} #${abierta.tagLine}`;
+    $('acct-vincular-sub').textContent = `Abierta en el cliente de League · ${abierta.plataforma ? servidor(abierta.plataforma) : 'servidor desconocido'}`;
   }
 }
+
+$('btn-vincular').addEventListener('click', async () => {
+  const btn = $('btn-vincular');
+  const aviso = $('acct-vincular-txt');
+  btn.disabled = true;
+  aviso.textContent = 'Comprobando la cuenta con Riot…';
+  const r = await window.sharkTracker.auth.vincular();
+  btn.disabled = false;
+  const textos = {
+    vinculada: 'Cuenta vinculada ✓',
+    de_otra_persona: 'Esa cuenta ya está vinculada a otra persona de SharkTracker.',
+    sin_cliente: 'Abre el cliente de League con la cuenta que quieres vincular y vuelve a intentarlo.',
+  };
+  aviso.textContent = textos[r?.estado] ?? (r?.mensaje || 'No se pudo vincular la cuenta. Prueba de nuevo en un rato.');
+  renderAuth(await window.sharkTracker.auth.getState());
+});
 
 $('btn-discord').addEventListener('click', async () => {
   setDiscordButton(true);
@@ -198,7 +258,7 @@ async function checkLiveGame() {
 
 checkBtn.addEventListener('click', checkLiveGame);
 
-// --- Ajustes: pestañas (Cuenta / Overlay / Apariencia / Notificaciones / Clips) ---
+// --- Ajustes: pestañas (Cuenta / Overlay / Apariencia / Clips) ---
 document.querySelectorAll('.stab:not(.disabled)').forEach((tab) => tab.addEventListener('click', () => {
   document.querySelectorAll('.stab').forEach((t) => t.classList.toggle('active', t === tab));
   document.querySelectorAll('.subpage').forEach((p) => p.classList.toggle('active', p.id === 'stab-' + tab.dataset.stab));
@@ -253,7 +313,7 @@ opacidadEl.addEventListener('change', async () => {
 window.sharkTracker.overlayConfig.onChanged(renderApariencia);
 window.sharkTracker.overlayConfig.get().then(renderApariencia);
 
-// --- Ajustes → Apariencia (acento, ventana) y Notificaciones: userData/ajustes.json ---
+// --- Ajustes → Apariencia (acento y ventana): userData/ajustes.json ---
 // [clave, nombre, tono en oscuro, tono en claro (más oscuro: contraste ≥ 4.5 sobre blanco)]
 const ACENTOS = [['turquesa', 'Turquesa', '#3DFFD2', '#00806A'], ['lila', 'Lila', '#A98BFF', '#6A4FD6'], ['dorado', 'Dorado', '#FFB547', '#9A5800'], ['azul', 'Azul', '#5AA9FF', '#1F6BCB'], ['rojo', 'Rojo', '#FF8FA6', '#C2304D']];
 const temasEl = document.querySelectorAll('.tema[data-tema]');
@@ -273,7 +333,6 @@ for (const [clave, nombre, color] of ACENTOS) {
   acentosEl.append(b);
 }
 const swVentana = document.querySelectorAll('.sw[data-ventana]');
-const swAvisos = document.querySelectorAll('.sw[data-aviso]');
 function marcar(sw, on) {
   sw.classList.toggle('on', on);
   sw.setAttribute('aria-checked', String(on));
@@ -299,20 +358,12 @@ function renderAjustes(aj) {
     b.setAttribute('aria-checked', String(on));
   });
   swVentana.forEach((sw) => marcar(sw, !!aj.ventana?.[sw.dataset.ventana]));
-  swAvisos.forEach((sw) => marcar(sw, aj.avisos?.[sw.dataset.aviso] !== false));
 }
 swVentana.forEach((sw) => sw.addEventListener('click', async () => {
   renderAjustes(await window.sharkTracker.ajustes.set({ ventana: { [sw.dataset.ventana]: !sw.classList.contains('on') } }));
 }));
-swAvisos.forEach((sw) => sw.addEventListener('click', async () => {
-  renderAjustes(await window.sharkTracker.ajustes.set({ avisos: { [sw.dataset.aviso]: !sw.classList.contains('on') } }));
-}));
 window.sharkTracker.ajustes.onChanged(renderAjustes);
 window.sharkTracker.ajustes.get().then(renderAjustes);
-$('btn-probar-aviso').addEventListener('click', async () => {
-  const ok = await window.sharkTracker.ajustes.probarAviso();
-  $('probar-aviso-txt').textContent = ok ? 'Enviado: mira la esquina de la pantalla.' : 'Windows no deja mostrar avisos (revisa Configuración → Notificaciones).';
-});
 
 // --- Versión (sale de package.json) y actualizaciones automáticas ---
 window.sharkTracker.app.version().then((v) => {

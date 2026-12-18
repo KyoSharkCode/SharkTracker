@@ -10,7 +10,6 @@ const { siguienteCompra } = require('./build-adaptada');
 const { siguienteHabilidad } = require('./habilidades');
 const ajustesOverlay = require('./overlay-config');
 const ajustesApp = require('./ajustes-app');
-const notificaciones = require('./notificaciones');
 const clips = require('./clips');
 const { crearDetector } = require('./clips-eventos');
 const { crearRegistro } = require('./registro');
@@ -88,17 +87,22 @@ if (!gotLock) {
     protocol.handle('sharkclip', (req) => clips.servir(req));
     createWindow();
     aplicarVentana(ajustesApp.leer());
-    notificaciones.iniciar({ auth, ajustes: ajustesApp, abrirApp: focusWindow });
     iniciarActualizaciones();
     auth.onChange(() => sendAuthState());
     // En Windows, si la app estaba cerrada, el enlace llega en los argumentos.
     const link = findDeepLink(process.argv);
     if (link) handleDeepLink(link);
     startGameWatcher();
+    let clienteAbierto = null;
     lcu.iniciar((estado) => {
       // Se recuerda la última selección (campeón y rol) para la build en partida.
       if (estado?.fase === 'ChampSelect' && estado.yo?.campeon) ultimaSeleccion = estado;
       mainWindow?.webContents.send('envivo:estado', estado);
+      // Al abrir o cerrar el cliente de League cambia la cuenta en uso (o aparece una por vincular).
+      if (!!estado?.conectado !== clienteAbierto) {
+        clienteAbierto = !!estado?.conectado;
+        sendAuthState();
+      }
     });
   });
 }
@@ -171,7 +175,6 @@ ipcMain.handle('ajustes:set', (_e, cambios) => {
   mainWindow?.webContents.send('ajustes:changed', ajustes);
   return ajustes;
 });
-ipcMain.handle('ajustes:probarAviso', () => notificaciones.probar());
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -286,6 +289,11 @@ ipcMain.handle('auth:signIn', async () => {
 });
 ipcMain.handle('auth:signOut', async () => {
   await auth.signOut();
+  return auth.getState();
+});
+ipcMain.handle('auth:vincular', () => auth.vincularCuentaAbierta().catch((e) => ({ estado: 'error', mensaje: e.message ?? null })));
+ipcMain.handle('auth:elegirCuenta', async (_e, id) => {
+  await auth.elegirCuenta(id);
   return auth.getState();
 });
 

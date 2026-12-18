@@ -67,7 +67,7 @@
     const ident = el('div', 'profid');
     const nombre = el('div', 'profname', j.nombre);
     nombre.append(el('span', 'proftagline', ` #${j.tag}`));
-    ident.append(nombre, el('div', 'proftag', ['LAN', j.rol ? `rol principal: ${j.rol}` : null].filter(Boolean).join(' · ')));
+    ident.append(nombre, el('div', 'proftag', [j.servidor ?? 'LAN', j.rol ? `rol principal: ${j.rol}` : null].filter(Boolean).join(' · ')));
     // v0.7: las etiquetas van en fila debajo del nombre (antes, tarjeta aparte).
     if (conectado && p.etiquetas?.length) ident.append(filaEtiquetas(p));
 
@@ -341,7 +341,7 @@
     if (r.estado === 'sin_cuenta') {
       byId('perfil-cab').hidden = true;
       sub.textContent = 'Todavía no vinculaste tu cuenta de LoL';
-      cuerpo.replaceChildren(pintarMensaje('Vincula tu cuenta de League of Legends', 'Entra en la web de SharkTracker, inicia sesión con Discord y vincula tu Riot ID. Después vuelve aquí y pulsa Actualizar.', false));
+      cuerpo.replaceChildren(pintarMensaje('Vincula tu cuenta de League of Legends', 'Abre el cliente de League con tu cuenta y pulsa Vincular en Ajustes → Cuenta. Puedes vincular varias (LAN, EUW…).', false));
       return;
     }
     const conectado = r.estado === 'ok';

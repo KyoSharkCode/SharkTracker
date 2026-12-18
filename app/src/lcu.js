@@ -161,6 +161,29 @@ async function vuelta() {
   timer = setTimeout(vuelta, espera);
 }
 
+// ── La cuenta abierta en el cliente (Riot ID y servidor) ──
+// El servidor sale de /riotclient/region-locale ("LA1", "EUW", "NA"…) y se pasa a la
+// plataforma de la API de Riot (la1, euw1, na1…), la misma que guarda players.plataforma.
+const PLATAFORMAS = {
+  la1: 'la1', la2: 'la2', na: 'na1', na1: 'na1', br: 'br1', br1: 'br1', euw: 'euw1', euw1: 'euw1',
+  eune: 'eun1', eun1: 'eun1', tr: 'tr1', tr1: 'tr1', ru: 'ru', kr: 'kr', jp: 'jp1', jp1: 'jp1',
+  oce: 'oc1', oc1: 'oc1', ph: 'ph2', ph2: 'ph2', sg: 'sg2', sg2: 'sg2', th: 'th2', th2: 'th2',
+  tw: 'tw2', tw2: 'tw2', vn: 'vn2', vn2: 'vn2', me: 'me1', me1: 'me1',
+};
+const plataformaDe = (region) => PLATAFORMAS[String(region ?? '').trim().toLowerCase()] ?? null;
+
+// → { gameName, tagLine, plataforma } o null si el cliente no está abierto o no hay sesión de Riot.
+async function cuentaActual() {
+  if (!conexion) conexion = await buscarCliente();
+  if (!conexion) return null;
+  const [inv, reg] = await Promise.all([
+    pedir('GET', '/lol-summoner/v1/current-summoner'),
+    pedir('GET', '/riotclient/region-locale'),
+  ]);
+  if (inv.status !== 200 || !inv.data?.gameName || !inv.data?.tagLine) return null;
+  return { gameName: inv.data.gameName, tagLine: inv.data.tagLine, plataforma: plataformaDe(reg.data?.region) };
+}
+
 function iniciar(callback) {
   aviso = callback;
   if (!timer) vuelta();
@@ -235,4 +258,4 @@ async function ponerHechizos(recomendados) {
   return r.status >= 200 && r.status < 300 ? { ok: true } : { ok: false, error: `El cliente no aceptó los hechizos (${r.status || 'sin respuesta'}).` };
 }
 
-module.exports = { iniciar, estado: () => estadoActual, importarRunas, importarBuild, ponerHechizos, normalizar };
+module.exports = { iniciar, estado: () => estadoActual, importarRunas, importarBuild, ponerHechizos, normalizar, cuentaActual, plataformaDe };

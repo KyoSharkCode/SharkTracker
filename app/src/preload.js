@@ -66,7 +66,6 @@ contextBridge.exposeInMainWorld('sharkTracker', {
     get: () => ipcRenderer.invoke('ajustes:get'),
     set: (cambios) => ipcRenderer.invoke('ajustes:set', cambios),
     onChanged: (callback) => ipcRenderer.on('ajustes:changed', (_e, ajustes) => callback(ajustes)),
-    probarAviso: () => ipcRenderer.invoke('ajustes:probarAviso'),
   },
 
   // Clips (sección Clips y Ajustes → Clips): FFmpeg, codificador, audio, galería y carpeta.
@@ -95,6 +94,9 @@ contextBridge.exposeInMainWorld('sharkTracker', {
     getState: () => ipcRenderer.invoke('auth:getState'),
     signIn: () => ipcRenderer.invoke('auth:signIn'),
     signOut: () => ipcRenderer.invoke('auth:signOut'),
+    // Tus cuentas de LoL: vincular la abierta en el cliente y elegir la que se usa.
+    vincular: () => ipcRenderer.invoke('auth:vincular'),
+    elegirCuenta: (id) => ipcRenderer.invoke('auth:elegirCuenta', id),
     onChanged: (callback) => ipcRenderer.on('auth:changed', (_e, state) => callback(state)),
     onError: (callback) => ipcRenderer.on('auth:error', (_e, message) => callback(message)),
   },

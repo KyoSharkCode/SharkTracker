@@ -12,8 +12,10 @@ los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
 
 ## Primera vez
 1. **Inicia sesión con Discord** (se abre el navegador; al volver, la app se abre sola).
-2. Tu cuenta de LoL tiene que estar **vinculada en la web** (https://sharktracker.lol) con
-   esa misma cuenta de Discord.
+   Solo entran las cuentas de Discord que Kyo autorizó: si te dice "no autorizada", pídele acceso.
+2. **Vincula tu cuenta de LoL**: abre el cliente de League con tu cuenta y, en **Ajustes → Cuenta**,
+   pulsa **Vincular**. Puedes vincular varias (LAN, EUW…): la app usa la que tengas abierta en el
+   cliente y, con el cliente cerrado, la que elijas con "Usar esta".
 3. En League of Legends: Configuración → Vídeo → Modo de ventana: **"Sin bordes"**.
    En pantalla completa el overlay no se puede dibujar encima del juego.
 4. En **Mi Perfil**, arriba a la derecha, la app te ofrece activar los **clips** una sola vez:
@@ -59,9 +61,6 @@ los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
 - **Ajustes → Apariencia**: tema **oscuro o claro** (el overlay en partida siempre va en oscuro), color de acento de la app, tamaño y opacidad del overlay en partida
   (80 % de fábrica), y la ventana: siempre encima, **cerrar a la bandeja** (la × la esconde junto
   al reloj; para salir, clic derecho en el ícono → Salir) y abrir al iniciar Windows.
-- **Ajustes → Notificaciones**: avisos de Windows con tus dientes, misiones, retos del grupo y el
-  resumen de tu semana (el lunes). Llegan mientras la app esté abierta o en la bandeja; un clic
-  abre la página en la web. "Probar un aviso" muestra uno de ejemplo.
 
 - **Ajustes → Clips** (apagado de fábrica): al activarlo, la primera vez descarga FFmpeg (unos
   80 MB) y prueba tu tarjeta gráfica. Desde ahí graba solo durante la partida, sin llenar el disco.

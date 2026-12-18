@@ -61,9 +61,8 @@ async function cargarPerfil() {
   if (!session) return { estado: 'sin_sesion' };
 
   try {
-    const { data: jugador, error: e1 } = await cliente.from('players')
-      .select('id, riot_game_name, riot_tag_line, icon_id, primary_role').eq('user_id', session.user.id).maybeSingle();
-    if (e1) throw e1;
+    // La cuenta activa: la abierta en el cliente de League o la elegida en Ajustes → Cuenta.
+    const jugador = await auth.cuentaActiva();
     if (!jugador) return { estado: 'sin_cuenta' };
 
     const hace30 = new Date(Date.now() - 30 * 86400000).toISOString();
@@ -101,6 +100,8 @@ async function cargarPerfil() {
           ? `https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/${jugador.icon_id}.jpg`
           : null,
         rol: { TOP: 'Top', JUNGLE: 'Jungla', MID: 'Mid', ADC: 'ADC', SUPPORT: 'Support' }[jugador.primary_role] ?? null,
+        servidor: { la1: 'LAN', la2: 'LAS', na1: 'NA', br1: 'BR', euw1: 'EUW', eun1: 'EUNE', tr1: 'TR', ru: 'RU', kr: 'KR', jp1: 'JP', oc1: 'OCE', me1: 'ME' }[jugador.plataforma]
+          ?? String(jugador.plataforma ?? 'la1').toUpperCase(),
       },
       solo: rango('RANKED_SOLO_5x5'),
       flex: rango('RANKED_FLEX_SR'),
