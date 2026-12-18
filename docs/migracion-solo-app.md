@@ -140,7 +140,7 @@ Después de la mudanza del backend (fase 1), la app de Electron se sustituye por
 
 ---
 
-## 7. Estado de la fase 1 (18/12/2026, en pausa)
+## 7. Estado de la fase 1 (actualizado el 19/12/2026)
 
 Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg. Kyo es Developer.
 
@@ -150,8 +150,8 @@ Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg
   - La función temporal `importar-datos` quedó desactivada (responde 410). Se puede borrar desde el panel.
 - ✅ **Funciones adaptadas** en `supabase-app/functions/` (todas pasan `deno check`): sync-riot-data, sync-matches, sync-live-status, pantalla-carga, meta, plan-partida, meta-tier, referencias-elo y la nueva vincular-cuenta.
 - ⏳ **Pendiente:**
-  1. Desplegar las 9 funciones. `verify_jwt` desactivado en las del cron (sync-*, referencias-elo, meta-tier) y activado en las de la app.
-  2. Secretos `RIOT_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET`. El mismo `CRON_SECRET` va también en Vault.
+  1. ✅ Las 9 funciones están desplegadas. `verify_jwt` desactivado en las del cron (sync-*, referencias-elo, meta-tier) y activado en las de la app. Se creó la fila `meta_estado` (id 1).
+  2. Secretos `RIOT_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET`. ✅ `CRON_SECRET` ya está en Vault (generado en el servidor). El mismo valor se copia al secreto de las funciones desde el SQL Editor: `select decrypted_secret from vault.decrypted_secrets where name = 'CRON_SECRET';`
   3. Pasos del host (`docs/checklist-host.md`) y nueva URL de retorno en el Discord Developer Portal.
   4. Cron: `tareas-programadas` cada minuto, `meta-tier` cada 6 h y las limpiezas.
   5. App: nueva URL y clave, vinculación automática, selector de cuentas y sin Notificaciones. **La app debe mandar el `puuid` guardado en `players`** (el del LCU es distinto: Riot cifra el PUUID por key). Para saber qué cuenta está abierta, compara el Riot ID del cliente con `riot_game_name`/`riot_tag_line`.
