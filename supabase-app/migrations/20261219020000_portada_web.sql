@@ -697,3 +697,7 @@ alter publication supabase_realtime add table public.players, public.rank_snapsh
 
 -- La función ranking_publico() deja de hacer falta (la portada lee las tablas públicas).
 drop function public.ranking_publico();
+
+-- Filas únicas de estado (sync-matches y compute_season_king las actualizan, no las crean).
+insert into public.daily_first_win_state (singleton) values (true) on conflict do nothing;
+insert into public.season_king_state (singleton) values (true) on conflict do nothing;
