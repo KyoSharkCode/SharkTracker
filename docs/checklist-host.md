@@ -2,7 +2,9 @@
 
 Proyecto: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg.
 
-Son los ajustes que solo puede hacer quien tiene el rol **Owner** en FriendsOrg. Se hacen una vez y llevan unos 10 minutos. Kyo te avisará cuándo hacer el paso 4, porque antes hay que crear una función en la base de datos.
+> ✅ **Hecho el 18/12/2026.** Esta lista se conserva por si hay que repetir o cambiar alguno de estos ajustes (por ejemplo, renovar el Client Secret de Discord o una clave).
+
+Son los ajustes del proyecto que puede necesitar el rol **Owner** en FriendsOrg. Llevan unos 10 minutos.
 
 Las claves (Discord, Riot, Anthropic) te las pasa Kyo **por mensaje privado**. No las pongas en ningún canal ni en ningún archivo.
 
@@ -30,16 +32,16 @@ Las claves (Discord, Riot, Anthropic) te las pasa Kyo **por mensaje privado**. N
    - `ANTHROPIC_API_KEY`
    - `CRON_SECRET`
 
-Si Kyo puede añadirlos ella misma con su rol Developer, sáltate este paso.
+Kyo puede cambiarlos ella misma con su rol Developer.
 
-## 4. Filtro de cuentas autorizadas (cuando Kyo te avise)
+## 4. Filtro de cuentas autorizadas
 
 1. **Authentication → Auth Hooks**.
 2. Añade un hook **Before User Created**.
 3. Tipo: **Postgres function**. Función: `public.hook_antes_de_crear_usuario`
 4. Guarda.
 
-Con esto, solo pueden iniciar sesión las cuentas de Discord que estén en la lista del grupo.
+Con esto, solo pueden iniciar sesión las cuentas de Discord que estén en la lista del grupo (tabla `discord_autorizados`, que lleva Kyo).
 
 ---
 

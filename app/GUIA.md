@@ -1,4 +1,4 @@
-# SharkTracker para escritorio: guía rápida (v1.0)
+# SharkTracker para escritorio: guía rápida (v1.1)
 
 App de SharkTracker para League of Legends: overlay en partida, pantalla de carga con
 los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
@@ -9,6 +9,12 @@ los rangos de todos y tu perfil. Solo para el grupo de SharkTracker.
 2. Abre **`SharkTracker-Setup.exe`**. Como la app no está firmada, Windows puede mostrar **"Windows protegió tu PC"**:
    pulsa **"Más información" → "Ejecutar de todas formas"**. Es normal en apps entre amigos.
 3. Se instala sola y crea un acceso directo en el escritorio.
+
+## Si ya tenías la 1.0
+La 1.0 dejó de conectarse en diciembre de 2026, cuando SharkTracker se mudó de servidor. Para pasarte a la 1.1:
+1. Abre la app: descarga la actualización sola (también en **Ajustes → Cuenta → Buscar actualizaciones**).
+2. Ciérrala y vuelve a abrirla: se instala al cerrarse.
+3. Inicia sesión otra vez con Discord. Tu cuenta de LoL sigue vinculada.
 
 ## Primera vez
 1. **Inicia sesión con Discord** (se abre el navegador; al volver, la app se abre sola).
