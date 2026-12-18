@@ -9,7 +9,8 @@ vez haciendo una app de escritorio).
 
 ## Decisiones ya tomadas (no las re-abras sin que la usuaria lo pida)
 
-- **Stack:** Electron, no Tauri — se reutiliza el mockup en HTML/CSS/JS tal cual
+- **Fase 2 decidida (18/12/2026):** la app se reescribe 100 % nativa en **Rust con Slint**, tras mudar el backend a un proyecto de Supabase solo para la app. Hasta entonces sigue la app de Electron. Plan y decisiones en `docs/migracion-solo-app.md` (secciones 4 y 6).
+- **Stack (hasta la fase 2):** Electron, no Tauri — se reutiliza el mockup en HTML/CSS/JS tal cual
   como las vistas de la app, y ella no tiene experiencia en Rust.
 - **Arquitectura de datos:**
   - El overlay en partida y la pantalla de carga son **100% locales**, vía la

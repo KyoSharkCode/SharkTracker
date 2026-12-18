@@ -119,3 +119,21 @@ Simplificaciones al mudarlas:
 8. **App:** publicar una versión con la nueva `SUPABASE_URL` y `SUPABASE_ANON_KEY` en `app/src/config.js`, sin Notificaciones (o adaptada) y con la vinculación automática y el selector de cuentas del punto 4.
 9. **Comprobar** login, Mi Perfil, pantalla de carga, Meta y plan de partida en partidas reales.
 10. **Pausar** el proyecto viejo una vez que todo el grupo tenga la versión nueva.
+
+---
+
+## 6. Fase 2: app nativa en Rust (decidida el 18/12/2026)
+
+Después de la mudanza del backend (fase 1), la app de Electron se sustituye por una app **100 % nativa en Rust con Slint**.
+
+- **Interfaz:** Slint. Su lenguaje declarativo permite trasladar la identidad Abisal, trae animaciones y soporta varias ventanas: la app, el overlay transparente que deja pasar los clics y el editor del overlay.
+- **Identidad:** se mantiene Abisal (colores, logo y fuentes Unbounded, Albert Sans y Red Hat Mono). Se rehacen la estructura y la experiencia de las pantallas.
+- **Novedad visual:** fondos difuminados con arte de League de Data Dragon (splash arts y pantallas de carga) y CommunityDragon (mapas y escenarios).
+  - El difuminado se calcula una vez en Rust y se guarda en caché en el disco.
+  - Encima va un degradado oscuro Abisal para que el texto se lea bien.
+  - El overlay en partida no lleva fondo.
+  - «Acerca de» incluye el aviso de proyecto de fans no respaldado por Riot Games.
+- **Incluye desde el diseño:** el login con Discord para cuentas autorizadas, la vinculación automática desde el cliente de League y el selector de cuentas LAN/EUW.
+- **Clips:** reproducción con FFmpeg (Slint tiene un ejemplo oficial). La captura y el audio (`nativo/sharkaudio.cpp`) se pasan a Rust.
+- **Licencia de Slint:** gratis para apps de escritorio, mencionando Slint en la app.
+- **Transición:** la última actualización de la app de Electron descarga el instalador de la versión en Rust.
