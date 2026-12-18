@@ -1,5 +1,7 @@
 # Configuración del proyecto SharkTracker (para el host)
 
+Proyecto: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg.
+
 Son los ajustes que solo puede hacer quien tiene el rol **Owner** en FriendsOrg. Se hacen una vez y llevan unos 10 minutos. Kyo te avisará cuándo hacer el paso 4, porque antes hay que crear una función en la base de datos.
 
 Las claves (Discord, Riot, IA) te las pasa Kyo **por mensaje privado**. No las pongas en ningún canal ni en ningún archivo.
@@ -11,7 +13,7 @@ Las claves (Discord, Riot, IA) te las pasa Kyo **por mensaje privado**. No las p
 1. En el panel del proyecto: **Authentication → Sign In / Providers → Discord**.
 2. Activa **Enable Sign in with Discord**.
 3. Pega el **Client ID** y el **Client Secret** que te pase Kyo.
-4. Copia la **Callback URL** que aparece en esa misma pantalla (termina en `/auth/v1/callback`) y envíasela a Kyo. Ella la añade en el Discord Developer Portal.
+4. Comprueba que la **Callback URL** de esa pantalla es `https://fglgafhqugsmdijwsbur.supabase.co/auth/v1/callback`. Kyo la añade en el Discord Developer Portal.
 5. Guarda.
 
 ## 2. Dirección de retorno de la app
