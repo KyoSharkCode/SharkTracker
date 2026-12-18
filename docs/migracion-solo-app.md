@@ -44,7 +44,7 @@ Vistas: `rank_latest`, `elo_referencias_promedio`.
 | Función | Cuándo corre | Secretos |
 |---|---|---|
 | `pantalla-carga` | La llama la app | `RIOT_API_KEY` |
-| `meta` | La llama la app | `GEMINI_API_KEY` |
+| `meta` | La llama la app | `ANTHROPIC_API_KEY` (traducción con Claude Haiku 5.5) |
 | `plan-partida` | La llama la app | `ANTHROPIC_API_KEY` |
 | `sync-riot-data` | Cron: cada 1 min con actividad, cada 15 min sin ella | `RIOT_API_KEY`, `CRON_SECRET` |
 | `sync-matches` | Cron: cada 3 min con actividad, cada 15 min sin ella | `RIOT_API_KEY`, `CRON_SECRET` |
@@ -110,7 +110,7 @@ Simplificaciones al mudarlas:
 2. **Esquema:** una sola migración nueva con lo que se queda, en lugar de las 43 actuales.
 3. **Datos:** copiar solo las tablas que se quedan.
 4. **Usuarios:** copiar también `auth.users` y `auth.identities`, para que cada cuenta de Discord conserve su `user_id` y siga vinculada a su jugador sin volver a vincularla.
-5. **Funciones y secretos:** desplegar las 8 Edge Functions y configurar `RIOT_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (y el secreto del cron en Vault).
+5. **Funciones y secretos:** desplegar las 8 Edge Functions y configurar `RIOT_API_KEY`, `ANTHROPIC_API_KEY` y `CRON_SECRET` (y el secreto del cron en Vault).
 6. **Login con Discord:**
    - Crear `discord_autorizados` con los ID del grupo y activar el Auth Hook *before user created*.
    - Activar el proveedor en el proyecto nuevo.
