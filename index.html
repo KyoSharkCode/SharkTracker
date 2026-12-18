@@ -5,7 +5,7 @@
 <!-- Seguridad (CSP): la página solo puede cargar código y datos de los servicios que usa SharkTracker
      (Supabase, jsDelivr, Riot/DDragon, CommunityDragon, Meraki y Google Fonts). Si se agrega un
      servicio nuevo, hay que sumarlo aquí (y en las demás páginas). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://mvupiohecvoiwuxwjdrt.supabase.co wss://mvupiohecvoiwuxwjdrt.supabase.co https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://cdn.merakianalytics.com https://cdn.jsdelivr.net; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://fglgafhqugsmdijwsbur.supabase.co wss://fglgafhqugsmdijwsbur.supabase.co https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="logo/favicon.svg">
@@ -41,15 +41,11 @@
   .footer-logo{height:26px; width:auto;}
   h1{grid-column:2; margin:0; text-align:center; font-family:'Unbounded',sans-serif; font-weight:700; font-size:clamp(21px,3vw,30px); letter-spacing:.01em; text-transform:uppercase;
      background:linear-gradient(90deg,#fff 0%,var(--accent) 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .auth-slot{grid-column:3; justify-self:end;}
-  .avatar{width:40px; height:40px; border-radius:50%; background:var(--placeholder); border:2px solid var(--accent); box-shadow:none; display:flex; align-items:center; justify-content:center; font-family:'Albert Sans',system-ui,sans-serif; font-weight:700; font-size:14px; color:var(--accent); text-decoration:none;}
-  /* Header: ícono de invocador del jugador con sesión iniciada */
-  .avatar{overflow:hidden; transition:transform .15s, box-shadow .15s;}
-  .avatar:hover{transform:scale(1.06); box-shadow:none;}
-  .avatar img{width:100%; height:100%; object-fit:cover; display:block;}
-  /* Sesión de Discord iniciada pero sin cuenta de LoL vinculada todavía */
-  .avatar.pending{border-color:var(--gold); box-shadow:none; color:var(--gold);}
-  .login-btn{background:var(--accent); color:var(--on-accent); font-family:'Albert Sans',system-ui,sans-serif; font-weight:700; padding:8px 18px; border-radius:8px; text-decoration:none; font-size:14px;}
+  .header-end{grid-column:3; justify-self:end;}
+  .app-btn{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px; border-radius:11px; border:1px solid var(--border); background:var(--panel); color:var(--text); text-decoration:none; font-weight:700; font-size:14px; transition:border-color .15s, background .15s;}
+  .app-btn svg{width:18px; height:18px; color:var(--accent);}
+  .app-btn:hover{border-color:var(--accent); background:rgba(61,255,210,.08);}
+  @media (max-width:700px){ .app-btn span{display:none;} .app-btn{padding:8px 11px;} }
 
   .section-title{display:flex; align-items:center; gap:10px; margin-bottom:18px;}
   .section-title .bar{width:4px; height:16px; border-radius:2px; background:var(--accent); box-shadow:none;}
@@ -89,8 +85,7 @@
   .podium-card.rank1 .podium-name{font-size:19px;}
   /* Nombre de invocador → link a su perfil (solo el nombre; el resto de la fila
      sigue abriendo el Historial Individual como antes) */
-  .profile-link{color:inherit; text-decoration:none; overflow:hidden; text-overflow:ellipsis; transition:color .15s;}
-  .profile-link:hover{color:var(--accent); text-decoration:underline; text-underline-offset:3px;}
+  .nombre{overflow:hidden; text-overflow:ellipsis;}
   .podium-meta{font-size:12px; font-weight:600; color:var(--text-dim); margin:3px 0 10px;}
   .podium-lp{font-family:'Red Hat Mono',ui-monospace,monospace; font-size:25px; font-weight:600; line-height:1.1; color:var(--accent);}
   .podium-card.rank1 .podium-lp{font-size:38px; color:var(--gold);}
@@ -243,7 +238,7 @@
     .col-estado{grid-area:est; width:auto; min-width:0;}
     .col-estado .status-chip{font-size:12px;}
     /* Área tocable del nombre: que no la recorte la columna. */
-    .col-name{overflow:visible;} .col-name .profile-link{display:block; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+    .col-name{overflow:visible;} .col-name .nombre{display:block; min-width:0; overflow:hidden; text-overflow:ellipsis;}
   }
 
   /* Historial Individual — últimas 5 partidas SoloQ del jugador
@@ -280,10 +275,8 @@
   .history-who{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-dim);}
   .history-hint{font-size:12px; color:var(--text-faint); margin:0 0 14px;}
   .matches{display:flex; flex-direction:column; gap:0;}
-  a.match, .match{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--border); text-decoration:none; color:inherit;}
-  a.match:last-child, .match:last-child{border-bottom:0;}
-  a.match{text-decoration:none; color:inherit; transition:background .15s;}
-  a.match:hover{background:rgba(61,255,210,.05);}
+  .match{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--border); text-decoration:none; color:inherit;}
+  .match:last-child{border-bottom:0;}
   .match-icons{display:flex; align-items:center; gap:5px;}
   .match .champ-icon{width:36px; height:36px; border-radius:8px; object-fit:cover; background:var(--placeholder); flex-shrink:0;}
   .match-spells{display:flex; flex-direction:column; gap:3px;}
@@ -293,6 +286,7 @@
   .match-champ{font-size:14px; font-weight:700; color:var(--text);}
   .match-kda{font-size:13px; color:var(--text-dim);}
   .match-duo{font-size:12px; font-weight:600; color:var(--accent); margin-top:2px; display:flex; align-items:center; gap:5px;}
+  .servidor{font-size:10px; font-weight:800; letter-spacing:.05em; color:var(--text-dim); border:1px solid var(--border); border-radius:5px; padding:0 5px; margin-left:7px; vertical-align:2px;}
   .match-result-block{display:flex; flex-direction:column; align-items:flex-end; gap:4px;}
   .result-chip{font-size:12px; font-weight:700; padding:3px 10px; border-radius:6px; text-align:center;}
   .result-chip.victoria{color:var(--blue-soft); background:rgba(90,169,255,.12);}
@@ -328,9 +322,6 @@
   .countdown-card.finished .cd-value{color:var(--gold);}
   a.countdown-card{display:block; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s;}
   a.countdown-card:hover{border-color:var(--accent);}
-  .reto-winner-card{border-color:rgba(255,181,71,.45);}
-  .reto-winner-name{font-family:'Unbounded',sans-serif; font-size:19px; font-weight:700; color:var(--gold); line-height:1.1; text-transform:uppercase;}
-  .reto-winner-link{margin-top:8px; font-size:12px; font-weight:700; color:var(--accent);}
   @media (max-width:600px){ .countdown-grid{grid-template-columns:1fr;} }
 
   /* Barrido — cuando un dato en vivo cambia (LP, rango, winrate...) se
@@ -360,7 +351,12 @@
       </div>
     </div>
     <h1>SharkTracker</h1>
-    <div class="auth-slot" id="auth-slot"></div>
+    <div class="header-end">
+      <a class="app-btn" href="descargar.html">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1m1 2v9h16V6z"/></svg>
+        <span>App de escritorio</span>
+      </a>
+    </div>
   </header>
 
   <section>
@@ -458,23 +454,16 @@
 <script src="assets/esqueletos.js"></script>
 <script type="module">
 import { createSupabase } from './assets/supabase.js';
-import { getDDragonVersion, esc } from './assets/lol-data.js';
-import { createAuthMenu } from './assets/auth-menu.js';
+import { getDDragonVersion, esc, emblemUrl } from './assets/lol-data.js';
 import { createNavMenu } from './assets/nav-menu.js';
-import { createMissionsWidget } from './assets/missions-widget.js';
-import { createPickemsBanner } from './assets/pickems-banner.js';
-import { renderMatchOfMonth } from './assets/rank-history.js';
+import { renderMatchOfMonth } from './assets/partida-del-mes.js';
 import { icono } from './assets/iconos.js';
-import { injectCosmeticsCss, decorateAvatar, applyRowEffect, nameHtml, loadEquipped } from './assets/cosmetics.js';
-injectCosmeticsCss();
-let equippedMap = new Map();   // cosméticos de la tienda que lleva puestos cada jugador
 createNavMenu({ current: 'ranking' });
 
 const supabase = createSupabase();
 
 const TIER_ORDER = ['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'];
 const TIER_LABEL = {IRON:'Hierro',BRONZE:'Bronce',SILVER:'Plata',GOLD:'Oro',PLATINUM:'Platino',EMERALD:'Esmeralda',DIAMOND:'Diamante',MASTER:'Maestro',GRANDMASTER:'Gran Maestro',CHALLENGER:'Aspirante'};
-const MINI_CREST_BASE = 'https://raw.communitydragon.org/14.10/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/';
 const BADGE_META = {
   top_asesino:{icono:'espadas',label:'Top Asesino',empty:'Sin partidas registradas todavía.'},
   top_observador:{icono:'ojo',label:'Top Observador',empty:'Sin partidas registradas todavía.'},
@@ -499,9 +488,8 @@ const BADGE_META = {
 const EVENT_META = {
   badge_semanal:['medalla','#FFC86B'], badge_reciente:['medalla','#FFC86B'], record_lp:['sube','#3DFFD2'],
   adelantamiento:['fuego','#FFB547'], rey_temporada:['corona','#FFB547'], primera_victoria_dia:['amanecer','#FFC86B'],
-  reto_ganado:['trofeo','#FFC86B'], posible_egida:['assets/Aegis_of_Valor_icon.svg','#A7D3CF'], logro_partida:['espadas','#3DFFD2'],
-  mision_completada:['diana','#3DFFD2'], mision_grupal:['grupo','#3DFFD2'], reroll_ganado:['dado','#C9B8FF'],
-  compra:['bolsa','#C9B8FF'], canje:['regalo','#C9B8FF'], insignia:['insignia','#FFC86B'],
+  posible_egida:['assets/Aegis_of_Valor_icon.svg','#A7D3CF'], logro_partida:['espadas','#3DFFD2'],
+  rivalidad:['espadas','#FF8FA6'],
 };
 
 const ddragonVersion = await getDDragonVersion('15.19.1');
@@ -517,7 +505,10 @@ const champIconUrl = (champion) => `https://ddragon.leagueoflegends.com/cdn/${dd
 // (OLD/index.html: PODIUM_SPLASH), sin versión de parche en la ruta.
 const splashUrl = (champion, skin) => `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${champKey(champion)}_${skin ?? 0}.jpg`;
 const profileIconUrl = (iconId) => iconId ? `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${iconId}.png` : null;
-const emblemUrl = (tier) => `${MINI_CREST_BASE}${(tier || 'unranked').toLowerCase()}.png`;
+// Servidor de cada cuenta (se muestra solo si el grupo tiene cuentas de más de uno).
+const SERVIDORES = { la1: 'LAN', la2: 'LAS', na1: 'NA', br1: 'BR', euw1: 'EUW', eun1: 'EUNE', tr1: 'TR', ru: 'RU', kr: 'KR', jp1: 'JP', oc1: 'OCE', me1: 'ME' };
+let variosServidores = false;
+const servidorHtml = (p) => variosServidores && p?.plataforma ? `<span class="servidor">${SERVIDORES[p.plataforma] ?? esc(p.plataforma.toUpperCase())}</span>` : '';
 const initials = (name) => (name || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase();
 const formatDuration = (seconds) => seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : null;
 // Fallback de imágenes rotas — igual que hacía el sitio viejo
@@ -526,11 +517,6 @@ const formatDuration = (seconds) => seconds ? `${Math.floor(seconds / 60)}:${Str
 // cae a uno clásico; si un campeón/hechizo/runa/emblema no carga, se
 // oculta en vez de mostrar el ícono roto.
 
-// ── Header: menú del ícono de perfil (assets/auth-menu.js) ──
-// Ir a perfil · Editar perfil · Admin Dashboard (admins) · Cerrar sesión
-const authMenu = createAuthMenu({ supabase, profileIconUrl });
-createMissionsWidget({ supabase, profileIconUrl });
-createPickemsBanner({ supabase });   // franja de Pickems cuando hay una fase o una apuesta abierta
 const AVATAR_ONERROR = `this.onerror=null;this.src='${profileIconUrl(1)}';`;
 const HIDE_ONERROR = `this.style.visibility='hidden';`;
 // El orden real ya lo calcula el backend (rank_snapshots.elo_score), que sí
@@ -704,7 +690,7 @@ function renderHistoryPanel(id) {
       : '';
 
     return `
-      <a class="match" href="partidas.html?id=${encodeURIComponent(m.match_id)}&jugador=${encodeURIComponent(id)}" title="Ver la partida completa">
+      <div class="match">
         <span class="match-icons">
           <img loading="lazy" decoding="async" class="champ-icon" src="${champIconUrl(m.champion)}" alt="" onerror="${HIDE_ONERROR}">
           ${spellsHtml ? `<span class="match-spells">${spellsHtml}</span>` : ''}
@@ -723,7 +709,7 @@ function renderHistoryPanel(id) {
           ${autofillHtml}
           ${egidaHtml}
         </span>
-      </a>`;
+      </div>`;
   }).join('');
 
   panel.innerHTML = `<div class="matches">${matchesHtml}</div>`;
@@ -776,7 +762,6 @@ function buildRow(p, idx) {
   const tierText = p.rank ? (TIER_LABEL[p.rank.tier] ?? p.rank.tier) + ' ' + (p.rank.division ?? '') : 'Unranked';
   const lpText = `${p.rank?.lp ?? 0} LP`;
 
-  const cos = equippedMap.get(p.id) ?? null;
   const row = document.createElement('div');
   row.dataset.playerId = p.id;
   row.className = `rank-row ${p.id === selectedPlayerId ? 'active' : ''} ${streakType ? 'streak-' + streakType : ''}`;
@@ -785,10 +770,10 @@ function buildRow(p, idx) {
     <div class="row-content">
       <div class="col-pos ${posClass}">${posContent}</div>
       <div class="col-avatar"><div class="avatar-circle">${avatarHtml}</div></div>
-      <div class="col-name"><a class="profile-link" href="perfil.html?jugador=${encodeURIComponent(p.id)}" title="Ver perfil de ${esc(p.riot_game_name)}" onclick="event.stopPropagation()">${nameHtml(p.riot_game_name, cos)}</a></div>
+      <div class="col-name"><span class="nombre" title="${esc(p.riot_game_name)}#${esc(p.riot_tag_line ?? '')}">${esc(p.riot_game_name)}</span>${servidorHtml(p)}</div>
       <div class="col-forma">${formaHtml}</div>
       <div class="col-estado">
-        ${enPartida && p.live.game_id ? `<a class="status-chip in-game" href="en-vivo.html?partida=${encodeURIComponent(p.live.game_id)}" title="Ver la partida en vivo" onclick="event.stopPropagation()">En partida ›</a>` : `<span class="status-chip ${enPartida ? 'in-game' : 'offline'}">${enPartida ? 'En partida' : 'Desconectado'}</span>`}
+        <span class="status-chip ${enPartida ? 'in-game' : 'offline'}" ${enPartida && p.live.champion ? `title="Jugando ${esc(p.live.champion)}"` : ''}>${enPartida ? 'En partida' : 'Desconectado'}</span>
         ${enPartida && duoCon.length ? `<span class="duo-tag" title="Dúo con ${esc(duoCon.join(', '))}">${icono('mando', { size: 13 })} con ${esc(duoCon.join(', '))}</span>` : ''}
       </div>
       <div class="col-role">${p.primary_role ? `<span class="role-pill">${roleLabel(p.primary_role)}</span>` : '<span class="role-head">—</span>'}</div>
@@ -803,13 +788,8 @@ function buildRow(p, idx) {
 
   row.dataset.signature = JSON.stringify([
     p.id === selectedPlayerId, streakType, streakN, ultimasKey, lpDelta, posContent,
-    avatarHtml, enPartida, duoCon, roleLabel(p.primary_role), tierText, lpText, wr,
-    cos?.marco, cos?.fila, cos?.nombre, cos?.nombre_valor, cos?.emoji,
+    avatarHtml, enPartida, p.live?.champion, duoCon, roleLabel(p.primary_role), tierText, lpText, wr, variosServidores,
   ]);
-  // Cosméticos de la tienda: efecto de fila + marco alrededor del avatar
-  applyRowEffect(row, cos?.fila);
-  decorateAvatar(row.querySelector('.avatar-circle'), cos?.marco, 44, cos?.marcoItem);
-
   // Barrido — si el LP, el rango o el winrate cambiaron desde el último
   // render de este jugador, se resalta solo ese dato puntual.
   const prev = rowSweepFields.get(p.id);
@@ -906,36 +886,31 @@ function renderBadgeCard(container, categoria, badgeByCategory, nameById, { solo
 // recarga SOLO la tabla que cambió y redibuja SOLO las secciones que
 // dependen de ella (antes cualquier cambio volvía a descargar y dibujar
 // toda la portada, incluidas 500 partidas).
-const state = { players: [], profiles: [], rankSnaps: [], liveStatus: [], weeklyBadges: [], events: [], firstWin: null };
+const state = { players: [], rankSnaps: [], liveStatus: [], weeklyBadges: [], events: [], firstWin: null };
 const loaders = {
   core: async () => {
-    const [{ data: players }, { data: profiles }] = await Promise.all([
-      supabase.from('players').select('*'),
-      supabase.from('player_profiles').select('*'),
-    ]);
-    state.players = players ?? [];
-    state.profiles = profiles ?? [];
+    // Solo las columnas públicas (la web no tiene sesión: el resto no se puede leer).
+    state.players = (await supabase.from('players').select(
+      'id, riot_game_name, riot_tag_line, icon_id, plataforma, primary_role, favorite_champion, favorite_skin')).data ?? [];
   },
-  cosmetics: async () => { try { equippedMap = await loadEquipped(supabase); } catch { equippedMap = new Map(); } },
   // Vista rank_latest: solo el último rango de cada jugador (no 30 días de historial).
   rank: async () => { state.rankSnaps = (await supabase.from('rank_latest').select('*').eq('queue_type', 'RANKED_SOLO_5x5')).data ?? []; },
   live: async () => { state.liveStatus = (await supabase.from('live_status').select('*')).data ?? []; },
   badges: async () => { state.weeklyBadges = (await supabase.from('weekly_badges').select('*')).data ?? []; },
-  events: async () => { state.events = (await supabase.from('events').select('*').order('occurred_at', { ascending: false }).limit(20)).data ?? []; },
+  events: async () => { state.events = (await supabase.from('events').select('*').in('type', Object.keys(EVENT_META)).order('occurred_at', { ascending: false }).limit(20)).data ?? []; },
   firstWin: async () => { state.firstWin = (await supabase.from('daily_first_win_state').select('*').maybeSingle()).data ?? null; },
   history: async () => { await Promise.all([loadMatchCatalogs(), loadAllHistories(state.players.map(p => p.id))]); },
-  reto: async () => { await loadRetoCountdown(); },
 };
 
 // Qué secciones hay que redibujar según lo que se recargó.
-const ROSTER_KEYS = ['core', 'cosmetics', 'rank', 'live', 'history'];
+const ROSTER_KEYS = ['core', 'rank', 'live', 'history'];
 
 function buildRoster() {
-  const { players, profiles, liveStatus, rankSnaps } = state;
-  const profileByPlayer = new Map(profiles.map(p => [p.player_id, p]));
+  const { players, liveStatus, rankSnaps } = state;
   const liveByPlayer = new Map(liveStatus.map(l => [l.player_id, l]));
   nameById = new Map(players.map(p => [p.id, p.riot_game_name]));
   playersById = new Map(players.map(p => [p.id, p]));
+  variosServidores = new Set(players.map(p => p.plataforma)).size > 1;
 
   // Dúo en vivo: si dos o más del roster están AHORA MISMO en la misma
   // partida (mismo game_id) y del mismo equipo, se muestran como dúo
@@ -967,15 +942,9 @@ function buildRoster() {
 
   roster = players.map(p => ({
     ...p,
-    profile: profileByPlayer.get(p.id) ?? {},
     live: { ...(liveByPlayer.get(p.id) ?? { in_game: false }), duo_con: liveDuoByPlayer.get(p.id) ?? [] },
     rank: latestRankByPlayer.get(p.id) ?? null,
   })).sort((a, b) => (b.rank?.elo_score ?? -1) - (a.rank?.elo_score ?? -1));
-}
-
-async function renderAuth() {
-  const { data: { session } } = await supabase.auth.getSession();
-  authMenu.render(session, state.players, state.profiles);
 }
 
 // LP del podio en la primera carga: sube de 0 a su valor mientras la tarjeta entra.
@@ -1009,8 +978,8 @@ function renderPodium() {
     if (entra) { div.classList.add('entra'); div.style.setProperty('--i', rankNum - 1); }
     // Fondo del podio = SIEMPRE la skin elegida (favorite_champion/skin).
     // El swap a campeón en vivo solo pasa en la fila del ranking, no aquí.
-    const champBg = p.profile?.favorite_champion || p.favorite_champion;
-    const skinBg = p.profile?.favorite_champion ? (p.profile.favorite_skin ?? 0) : (p.favorite_skin ?? 0);
+    const champBg = p.favorite_champion;
+    const skinBg = p.favorite_skin ?? 0;
     const splashHtml = champBg
       ? `<div class="podium-splash" style="background-image:url('${splashUrl(champBg, skinBg)}')"></div><div class="podium-scrim"></div>`
       : '';
@@ -1033,7 +1002,7 @@ function renderPodium() {
       <div class="podium-medal ${medalClass}">${medalIcon}</div>
       <div class="podium-rank-chip ${medalClass}">#${rankNum}</div>
       <div class="podium-avatar">${avatarHtml}</div>
-      <div class="podium-name"><a class="profile-link" href="perfil.html?jugador=${encodeURIComponent(p.id)}" title="Ver perfil de ${esc(p.riot_game_name)}">${esc(p.riot_game_name)}</a></div>
+      <div class="podium-name">${esc(p.riot_game_name)}${servidorHtml(p)}</div>
       <div class="podium-meta">${roleLabel(p.primary_role) ?? 'Sin datos'}</div>
       <div class="podium-lp ${lpChanged ? 'value-changed' : ''}">${lpText}</div>
       <div class="podium-tier-row">
@@ -1177,13 +1146,7 @@ function renderLogros() {
       else if (ev.type === 'adelantamiento') texto = `<b>${nombreNuevo}</b> superó a <b>${nombreAnterior}</b>`;
       else if (ev.type === 'rey_temporada') texto = `<b>${nombreNuevo}</b> es el nuevo Rey de la Temporada` + (nombreAnterior ? ` (se lo quitó a <b>${nombreAnterior}</b>)` : '');
       else if (ev.type === 'primera_victoria_dia') texto = `<b>${nombreNuevo}</b> consiguió la primera victoria del día`;
-      else if (ev.type === 'reto_ganado') texto = `<b>${nombreNuevo}</b> ganó el reto`;
-      else if (ev.type === 'mision_completada') texto = `<b>${nombreNuevo}</b> completó una misión ${({ easy: 'fácil', medium: 'media', hard: 'difícil' })[ev.category] ?? ''}`;
-      else if (ev.type === 'mision_grupal') texto = `El grupo completó la misión grupal`;
-      else if (ev.type === 'reroll_ganado') texto = `<b>${nombreNuevo}</b> ganó un reroll`;
-      else if (ev.type === 'compra') texto = `<b>${nombreNuevo}</b> se compró algo en la tienda`;
-      else if (ev.type === 'canje') texto = `<b>${nombreNuevo}</b> canjeó un premio`;
-      else if (ev.type === 'insignia') texto = `<b>${nombreNuevo}</b> consiguió una insignia`;
+      else if (ev.type === 'rivalidad') texto = `<b>${nombreNuevo}</b> se enfrenta a <b>${nombreAnterior ?? '?'}</b> en la misma partida`;
       else if (ev.type === 'posible_egida') texto = `<b>${nombreNuevo}</b> posible Égida de Valor`;
       else if (ev.category?.startsWith('perfecta:')) texto = `<b>${nombreNuevo}</b> logró Partida Perfecta`;
       else if (ev.category?.startsWith('ace:')) texto = `<b>${nombreNuevo}</b> logró Ace Perfecto`;
@@ -1222,7 +1185,6 @@ async function refresh(keys = Object.keys(loaders)) {
   if (k.has('core') || k.has('firstWin') || k.has('history')) renderFirstWin();
   if (k.has('core') || k.has('badges')) renderBadges();
   if (k.has('core') || k.has('events')) renderLogros();
-  if (k.has('core')) renderAuth();
 
   lastUpdate = Date.now();
   tickLiveIndicator();
@@ -1246,32 +1208,15 @@ function madridWallToUTC(year, month, day, hour = 0, minute = 0) {
 // Fin del split: sin fecha oficial de Riot todavía — placeholder
 // acordado con KyoSumi, actualizar cuando Riot confirme la real.
 
-// El reto sale de la base (se crea en el Admin Dashboard): en curso →
-// cuenta hasta su final; programado → cuenta hasta que empieza; si no
-// hay ninguno abierto, muestra al ganador del último reto terminado.
-var countdownSig; // var: se usa antes de esta línea (ver buildCountdowns)
-function buildCountdowns(reto) {
-  // Se arma acá adentro: refresh() (más arriba) puede llamar a esto antes de que
-  // el script llegue a esta parte del archivo.
+var countdownSig; // var: refresh() (más arriba) puede llamar a esto antes de esta línea
+function buildCountdowns() {
   const list = [{ label: 'Fin del Split', target: madridWallToUTC(2027, 1, 1) }];
-  const escHtml = (t) => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  if (reto?.open) {
-    const live = new Date(reto.open.starts_at).getTime() <= Date.now();
-    list.push({ label: `${live ? 'Final de' : 'Empieza'} ${escHtml(reto.open.name)}`,
-                target: new Date(live ? reto.open.ends_at : reto.open.starts_at), href: `reto.html?id=${reto.open.id}` });
-  }
-  const sig = JSON.stringify([list.map(c => [c.label, c.target.getTime()]), reto?.lastWinner ?? null]);
+  const sig = JSON.stringify(list.map(c => [c.label, c.target.getTime()]));
   if (sig === countdownSig) return;
   countdownSig = sig;
   const grid = document.getElementById('countdown-grid');
-  const winnerCard = !reto?.open && reto?.lastWinner ? `
-    <a class="countdown-card reto-winner-card" href="reto.html?id=${reto.lastWinner.id}">
-      <div class="countdown-label">Ganador de ${escHtml(reto.lastWinner.name)}</div>
-      <div class="reto-winner-name">${escHtml(reto.lastWinner.player)}</div>
-      <div class="reto-winner-link">Ver resultados →</div>
-    </a>` : '';
   grid.innerHTML = list.map((c) => `
-    <${c.href ? `a href="${c.href}"` : 'div'} class="countdown-card${c.href ? ' is-link' : ''}" data-target-ms="${c.target.getTime()}">
+    <div class="countdown-card" data-target-ms="${c.target.getTime()}">
       <div class="countdown-label">${c.label}</div>
       <div class="countdown-digits">
         <div class="cd-unit"><span class="cd-value" data-unit="d">--</span><span class="cd-caption">días</span></div>
@@ -1279,7 +1224,7 @@ function buildCountdowns(reto) {
         <div class="cd-unit"><span class="cd-value" data-unit="m">--</span><span class="cd-caption">min</span></div>
         <div class="cd-unit"><span class="cd-value" data-unit="s">--</span><span class="cd-caption">seg</span></div>
       </div>
-    </${c.href ? 'a' : 'div'}>`).join('') + winnerCard;
+    </div>`).join('');
   grid.style.gridTemplateColumns = grid.children.length === 1 ? '1fr' : '';
   tickCountdowns();
 }
@@ -1300,20 +1245,7 @@ function tickCountdowns() {
   });
 }
 
-async function loadRetoCountdown() {
-  const [{ data: open }, { data: last }] = await Promise.all([
-    supabase.from('challenges').select('id, name, starts_at, ends_at').is('finished_at', null).order('starts_at', { ascending: true }).limit(1),
-    supabase.from('challenges').select('id, name, finished_at').not('finished_at', 'is', null).order('finished_at', { ascending: false }).limit(1),
-  ]);
-  let lastWinner = null;
-  if (last?.[0]) {
-    const { data: w } = await supabase.from('challenge_results').select('riot_game_name, display_name')
-      .eq('challenge_id', last[0].id).eq('position', 1).maybeSingle();
-    if (w) lastWinner = { id: last[0].id, name: last[0].name, player: w.display_name || w.riot_game_name };
-  }
-  buildCountdowns({ open: open?.[0] ?? null, lastWinner });
-}
-if (!countdownSig) buildCountdowns(null); // si el reto ya cargó, no se pisa
+buildCountdowns();
 setInterval(tickCountdowns, 1000);
 setInterval(tickLiveIndicator, 1000);
 
@@ -1329,14 +1261,11 @@ let pmTimer = null;
 // misma corrida), y nunca corren dos recargas a la vez.
 const TABLE_KEYS = {
   players: ['core'],
-  player_profiles: ['core'],
-  player_cosmetics: ['cosmetics'],
   rank_snapshots: ['rank'],
   live_status: ['live'],
   weekly_badges: ['badges'],
   // La primera victoria del día se guarda junto con su evento y sus partidas.
   events: ['events', 'firstWin'],
-  challenges: ['reto'],
   // matches/match_participants: Historial Individual y racha 🔥/❄️.
   matches: ['history', 'firstWin'],
   match_participants: ['history', 'firstWin'],

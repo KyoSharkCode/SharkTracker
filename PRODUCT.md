@@ -18,8 +18,8 @@ Código existente; se mantiene por decisión de Alex:
 
 - **Principal: el grupo de amigos de Alex**, que juega SoloQ de League of Legends en el servidor LAN (la1), todos con Windows 11.
   - La **app** la usan antes, durante y después de sus partidas: perfil, En Vivo, Meta y builds, overlay en partida y, pronto, clips.
-  - La **web** la usan para ver el ranking, compararse, picarse en las insignias y gastar 🦷 en la tienda.
-- **Secundario: los viewers del stream de Alex** (KyoSumiVT, Twitch/Discord). Llegan a la web desde el directo o la comunidad. No juegan en el grupo, pero ven el ranking, el podio, la partida en vivo y el overlay de OBS. Por eso la web también tiene que lucirse ante gente de fuera.
+  - La **web** la usan para ver el ranking, compararse y picarse en las insignias.
+- **Secundario: los viewers del stream de Alex** (KyoSumiVT, Twitch/Discord). Llegan a la web desde el directo o la comunidad. No juegan en el grupo, pero ven el ranking, el podio y quién está en partida. Por eso la web también tiene que lucirse ante gente de fuera.
 
 ## Product Purpose
 
@@ -54,7 +54,7 @@ Tan útil y completo como OP.GG, Porofessor o League of Graphs, pero con dos dif
 
 ## Capabilities and Constraints
 
-- **Web** (menú desde dic 2026: Ranking, En vivo, Reto actual, Pickems, Tienda y App): ranking, podio, perfil, detalle de partida, partida en vivo, retos, Pickems, tienda, overlay de OBS, login con Discord y panel de admin. Estadísticas, Versus, SoloQ Rewind y el enlace al Salón de la fama se quitaron en dic 2026.
+- **Web** (desde el 18/12/2026, decisión de Kyo): solo **Ranking** (la portada completa: podio, insignias, primera victoria, partida del mes, temporada e historial de logros; pública, sin login) y **App de escritorio** (descarga). Perfil, partidas, en vivo, retos, Pickems, tienda, overlay de OBS, login y admin se quitaron (siguen en el historial de git).
 - **App:**
   - Mi Perfil, En Vivo (selección de campeón y en partida), Meta y Tu build, overlay por mapa, Ajustes (apariencia y notificaciones);
   - motor de clips en curso (fase C0).

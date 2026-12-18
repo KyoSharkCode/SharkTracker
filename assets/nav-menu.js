@@ -9,17 +9,9 @@
 // ============================================================
 
 const ITEMS = [
-  { key: 'ranking', label: 'Ranking', href: 'index.html', desc: 'Clasificación SoloQ en vivo',
+  { key: 'ranking', label: 'Ranking', href: 'index.html', desc: 'Clasificación SoloQ del grupo, en vivo',
     icon: 'M4 20h4v-8H4zM10 20h4V4h-4zM16 20h4v-12h-4z' },
-  { key: 'envivo', label: 'En vivo', href: 'en-vivo.html', desc: 'Partidas del grupo ahora mismo',
-    icon: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6M6.3 6.3l1.4 1.4a6 6 0 0 0 0 8.6l-1.4 1.4a8 8 0 0 1 0-11.4m11.4 0a8 8 0 0 1 0 11.4l-1.4-1.4a6 6 0 0 0 0-8.6zM3.5 3.5l1.4 1.4a10 10 0 0 0 0 14.2l-1.4 1.4a12 12 0 0 1 0-17m17 0a12 12 0 0 1 0 17l-1.4-1.4a10 10 0 0 0 0-14.2z' },
-  { key: 'reto', label: 'Reto actual', href: 'reto.html', desc: 'Cuenta regresiva y clasificación',
-    icon: 'M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v4H8v-4h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zM6 7v1a2 2 0 0 0 1.2 1.8A5 5 0 0 1 7 8.5V7zM18 7h-1v1.5c0 .5 0 .9-.2 1.3A2 2 0 0 0 18 8z' },
-  { key: 'pickems', label: 'Pickems', href: 'pickems.html', desc: 'Predice torneos y gana dientes',
-    icon: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m0 2v14h14V5zm5.6 10.4L7 11.8l1.4-1.4 2.2 2.2 5-5L17 9z' },
-  { key: 'tienda', label: 'Tienda', href: 'tienda.html', desc: 'Gasta tus dientes en marcos, efectos y premios',
-    icon: 'M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0zM9 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2m6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2' },
-  { key: 'app', label: 'App de escritorio', href: 'descargar.html', desc: 'Overlay y pantalla de carga (Windows)',
+  { key: 'app', label: 'App de escritorio', href: 'descargar.html', desc: 'Overlay, pantalla de carga y clips (Windows)',
     icon: 'M3 4h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1m1 2v9h16V6z' },
 ];
 

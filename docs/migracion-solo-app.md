@@ -52,10 +52,7 @@ Vistas: `rank_latest`, `elo_referencias_promedio`.
 | `referencias-elo` | Cron: cada 10 min | `RIOT_API_KEY`, `CRON_SECRET` |
 | `meta-tier` | Cron: cada 6 h | `CRON_SECRET` |
 
-Simplificaciones al mudarlas:
-- **`sync-riot-data`:** quitar los «adelantamientos de ranking» (`ranking_positions`) y los `events`, que solo servían para la web y Discord.
-- **`sync-matches`:** quitar `events` y `daily_first_win_state` (primera victoria del día de la web).
-- **`sync-live-status`:** dejar solo lo que necesita `live_games`, sin `live_status` ni `events`.
+Al mudarlas se adaptaron a cuentas de varios servidores (cada llamada a Riot usa el servidor y la región de la cuenta). Como la portada de la web se queda (decisión del 18/12/2026), conservan los adelantamientos (`ranking_positions`), los `events`, la primera victoria del día (`daily_first_win_state`) y `live_status`.
 
 ### Cron
 
@@ -102,7 +99,7 @@ Simplificaciones al mudarlas:
 1. **Notificaciones de la app.** Dependen de retos, misiones y 🦷, que desaparecen. Hay que quitar la sección o dejar solo avisos locales.
 2. ✅ **IA:** todo con la clave de Anthropic. `plan-partida` usa Claude Sonnet 5.5 y `meta` traduce con Claude Haiku 5.5. Gemini se elimina.
 3. **Historial.** Mantener los 30 días actuales o reducirlo.
-4. **Web:** Ranking público + pestaña de descarga, sin login. El ranking se lee de una vista pública con solo Riot ID, servidor, ícono y rango; el resto de la base sigue cerrado. Hay que rehacerla antes de pausar el proyecto viejo (hoy todas las páginas, incluida `descargar.html`, usan Supabase).
+4. ✅ **Web:** portada del ranking (pública, sin login, con todas sus secciones) + pestaña de descarga. La portada lee sin sesión solo las tablas y columnas que enseña; el resto de la base sigue cerrado.
 
 ## 5. Pasos de la mudanza
 
@@ -156,5 +153,5 @@ Proyecto nuevo: **SharkTracker** (`fglgafhqugsmdijwsbur`, East US) en FriendsOrg
   3. Pasos del host (`docs/checklist-host.md`) y nueva URL de retorno en el Discord Developer Portal.
   4. ✅ Cron activo (`supabase-app/migrations/20261219000000_cron.sql`): `tareas-programadas` cada minuto, `meta-tier` cada 6 h y las limpiezas. Probado: las funciones responden 200 con los secretos nuevos y la Meta cargó el parche 16.24.
   5. ✅ App v1.1.0 (en la rama, build de prueba lista, **sin publicar**): proyecto nuevo, varias cuentas con la activa según el cliente de League, "Vincular" en Ajustes → Cuenta, `puuid` guardado hacia pantalla-carga y plan-partida, y sin Notificaciones. Falta probarla en Windows y publicarla.
-  6. Web: Ranking público + Descargar (pendiente).
+  6. ✅ Web: portada del ranking + Descargar. `supabase-app/migrations/20261219020000_portada_web.sql` recupera del proyecto viejo las tablas y funciones de la portada (insignias, Rey de la Temporada, partida del mes, eventos, estado en partida) con lectura pública; sus datos se copiaron una vez. `20261219030000_live_status_sin_fk_partida.sql` quita una referencia que hacía fallar la primera corrida de cada partida.
   7. Pausar el proyecto viejo cuando todo el grupo tenga la 1.1.0.

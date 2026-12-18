@@ -1,6 +1,5 @@
 // Edge Function: quién del grupo está jugando ahora mismo (cualquier servidor).
-// Escribe el lobby en live_games. sync-matches lo usa para pedir partidas que Riot
-// no lista en el historial, y hay_partidas_recientes() para saber si hay actividad.
+// Escribe en live_status + live_games y avisa de las rivalidades (events).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -75,69 +74,130 @@ Deno.serve(async (req) => {
     .from('players').select('id, puuid, riot_game_name, plataforma').not('puuid', 'is', null);
   if (error) return new Response(error.message, { status: 500 });
 
+  const champDict = await getChampionDict();
   const log: string[] = [];
-  const vistas = new Set<string>();
-  let champDict: Map<number, string> | null = null;
+  const seenGames = new Set<number>();
+
+  // Estado guardado de todos de una vez: solo se escribe cuando algo cambia.
+  // (Antes se reescribía cada minuto aunque todo siguiera igual, y cada
+  // escritura hacía recargar todas las páginas abiertas.)
+  const { data: prevRows } = await supabase
+    .from('live_status').select('player_id, in_game, game_id, champion, team');
+  const prevByPlayer = new Map((prevRows ?? []).map((r: any) => [r.player_id, r]));
 
   for (const player of players ?? []) {
     try {
+      const prevStatus: any = prevByPlayer.get(player.id) ?? null;
       const plataforma: string = player.plataforma ?? 'la1';
       const res = await fetch(
         `https://${plataforma}.api.riotgames.com/lol/spectator/v5/active-games/by-summoner/${player.puuid}`,
         { headers: { 'X-Riot-Token': RIOT_API_KEY } }
       );
-      if (res.status === 404) continue; // no está en partida
+
+      if (res.status === 404) {
+        // No está en partida: solo se escribe si antes figuraba en una (o no había fila).
+        if (prevStatus && !prevStatus.in_game) continue;
+        const { error: upErr } = await supabase.from('live_status').upsert({
+          player_id: player.id, in_game: false, game_id: null,
+          champion: null, team: null, runes: null, summoner_spells: null,
+          updated_at: new Date().toISOString(),
+        });
+        if (upErr) log.push(`ERROR ${player.riot_game_name}: ${upErr.message}`);
+        continue;
+      }
+
       if (res.status !== 200) {
+        // 401/403/5xx — no confiable, no tocar lo que ya había guardado.
         log.push(`${player.riot_game_name}: spectator -> ${res.status}`);
         continue;
       }
 
       const body = await res.json();
+      const participante = (body.participants ?? []).find((p: any) => p.puuid === player.puuid);
+      if (!participante) continue;
+
       const gameId = body.gameId as number;
-      const clave = `${plataforma}_${gameId}`;
       const queueName = QUEUE_NAMES[body.gameQueueConfigId] ?? 'Modo Destacado';
-      log.push(`${player.riot_game_name}: en partida (${queueName}, ${plataforma})`);
+      const equipo = participante.teamId === 100 ? 'blue' : 'red';
+      const campeon = champDict.get(participante.championId) ?? 'Desconocido';
 
-      // Un lobby por partida, aunque varios del grupo la compartan.
-      if (vistas.has(clave)) continue;
-      vistas.add(clave);
+      // Rivalidad en vivo — otro del grupo en la MISMA partida pero
+      // equipo CONTRARIO, y esto es nuevo (no se avisó ya en la corrida
+      // anterior para esta misma partida).
+      const esPartidaNueva = prevStatus?.game_id !== gameId;
 
-      const startedAt = body.gameStartTime ? new Date(body.gameStartTime).toISOString() : null;
-      const { data: previa } = await supabase
-        .from('live_games').select('started_at').eq('game_id', gameId).maybeSingle();
-
-      // Partida ya guardada y con hora de inicio: solo se renueva updated_at (marca de actividad).
-      if (previa && (previa.started_at !== null || startedAt === null)) {
-        await supabase.from('live_games').update({ updated_at: new Date().toISOString() }).eq('game_id', gameId);
-        continue;
+      if (esPartidaNueva) {
+        const { data: enMismaPartida } = await supabase
+          .from('live_status').select('player_id, team')
+          .eq('game_id', gameId).eq('in_game', true).neq('player_id', player.id);
+        for (const otro of enMismaPartida ?? []) {
+          if (otro.team && otro.team !== equipo) {
+            await supabase.from('events').insert({
+              type: 'rivalidad', category: 'rivalidad',
+              player_id: player.id, previous_player_id: otro.player_id, detail: null,
+            });
+          }
+        }
       }
 
-      champDict ??= await getChampionDict();
-      const participantes = (body.participants ?? []).map((p: any) => ({
-        nombre: nombreRiot(p),
-        campeon: champDict!.get(p.championId) ?? 'Desconocido',
-        equipo: p.teamId === 100 ? 'blue' : 'red',
-        icono_invocador: p.profileIconId,
-        hechizos: [p.spell1Id, p.spell2Id],
-        runas: extraerRunas(p),
-      }));
-      const baneos = (body.bannedChampions ?? [])
-        .sort((a: any, b: any) => (a.pickTurn ?? 0) - (b.pickTurn ?? 0))
-        .map((b: any) => ({
-          campeon: (b.championId ?? -1) > -1 ? (champDict!.get(b.championId) ?? 'Desconocido') : null,
-          equipo: b.teamId === 100 ? 'blue' : 'red',
-        }));
+      const sinCambios = prevStatus?.in_game && !esPartidaNueva
+        && prevStatus.champion === campeon && prevStatus.team === equipo;
+      if (!sinCambios) {
+        const { error: upErr } = await supabase.from('live_status').upsert({
+          player_id: player.id,
+          in_game: true,
+          game_id: gameId,
+          champion: campeon,
+          team: equipo,
+          runes: extraerRunas(participante),
+          summoner_spells: [participante.spell1Id, participante.spell2Id],
+          updated_at: new Date().toISOString(),
+        });
+        if (upErr) log.push(`ERROR ${player.riot_game_name}: ${upErr.message}`);
+      }
 
-      const { error: lgErr } = await supabase.from('live_games').upsert({
-        game_id: gameId,
-        plataforma,
-        queue_type: queueName,
-        started_at: startedAt,
-        bans: baneos,
-        participants: participantes,
-        updated_at: new Date().toISOString(),
-      });
-      if (lgErr) log.push(`ERROR partida ${clave}: ${lgErr.message}`);
+      // Lobby completo — una sola vez por gameId, aunque varios del
+      // grupo compartan la misma partida. Solo se escribe si la partida es
+      // nueva o si recién ahora Riot da la hora de inicio (en la pantalla
+      // de carga todavía no la tiene).
+      if (!seenGames.has(gameId)) {
+        seenGames.add(gameId);
+        const startedAt = body.gameStartTime ? new Date(body.gameStartTime).toISOString() : null;
+        const { data: lgPrev } = await supabase
+          .from('live_games').select('started_at').eq('game_id', gameId).maybeSingle();
+        const lgSinCambios = lgPrev && (lgPrev.started_at !== null || startedAt === null);
+        // Ya guardada: solo se renueva updated_at (marca de actividad para tareas_programadas y sync-matches).
+        if (lgSinCambios) await supabase.from('live_games').update({ updated_at: new Date().toISOString() }).eq('game_id', gameId);
+        if (!lgSinCambios) {
+          const participantes = (body.participants ?? []).map((p: any) => ({
+            nombre: nombreRiot(p),
+            campeon: champDict.get(p.championId) ?? 'Desconocido',
+            equipo: p.teamId === 100 ? 'blue' : 'red',
+            icono_invocador: p.profileIconId,
+            hechizos: [p.spell1Id, p.spell2Id],
+            runas: extraerRunas(p),
+          }));
+          const baneos = (body.bannedChampions ?? [])
+            .sort((a: any, b: any) => (a.pickTurn ?? 0) - (b.pickTurn ?? 0))
+            .map((b: any) => ({
+              campeon: (b.championId ?? -1) > -1 ? (champDict.get(b.championId) ?? 'Desconocido') : null,
+              equipo: b.teamId === 100 ? 'blue' : 'red',
+            }));
+
+          const { error: lgErr } = await supabase.from('live_games').upsert({
+            game_id: gameId,
+            plataforma,
+            queue_type: queueName,
+            started_at: startedAt,
+            bans: baneos,
+            participants: participantes,
+            updated_at: new Date().toISOString(),
+          });
+          if (lgErr) log.push(`ERROR partida ${gameId}: ${lgErr.message}`);
+        }
+      }
+
+      log.push(`${player.riot_game_name}: en partida (${queueName})`);
     } catch (e) {
       log.push(`ERROR ${player.riot_game_name}: ${e instanceof Error ? e.message : String(e)}`);
     }

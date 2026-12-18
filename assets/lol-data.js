@@ -45,7 +45,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp
 export const TIER_LABEL = { IRON: 'Hierro', BRONZE: 'Bronce', SILVER: 'Plata', GOLD: 'Oro', PLATINUM: 'Platino', EMERALD: 'Esmeralda', DIAMOND: 'Diamante', MASTER: 'Maestro', GRANDMASTER: 'Gran Maestro', CHALLENGER: 'Aspirante' };
 const DIVISIONLESS = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
 export const rankText = (r) => r?.tier ? `${TIER_LABEL[r.tier] ?? r.tier}${DIVISIONLESS.includes(r.tier) ? '' : ' ' + (r.division ?? '')}` : 'Sin rango';
-export const emblemUrl = (tier) => `https://raw.communitydragon.org/14.10/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/${(tier || 'unranked').toLowerCase()}.png`;
+export const emblemUrl = (tier) => `https://raw.communitydragon.org/14.10/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/${(tier || 'unranked').toLowerCase()}.svg`;
 
 const ROLE_NORMALIZE = { TOP: 'TOP', JUNGLE: 'JUNGLE', JUNGLA: 'JUNGLE', MIDDLE: 'MID', MID: 'MID', BOTTOM: 'ADC', ADC: 'ADC', UTILITY: 'SUPPORT', SUPPORT: 'SUPPORT' };
 export const ROLES = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'];
