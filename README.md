@@ -10,10 +10,10 @@ Proyecto personal, sin fines comerciales. No está respaldado por Riot Games.
 
 | Página | Para qué sirve |
 |---|---|
-| `index.html` | Ranking de SoloQ del grupo: podio con la skin favorita de cada uno, racha de las últimas 5, quién está en partida, rol, rango y winrate. Público, sin login. |
+| `index.html` | Portada del ranking de SoloQ del grupo: podio con la skin favorita de cada uno, primera victoria del día, partida del mes, insignias de las últimas 10 partidas y de la semana, tabla (racha, quién está en partida, rol, rango y winrate), historial individual, Rey de la Temporada, cuenta regresiva del split e historial de logros. Se actualiza en vivo. Pública, sin login. |
 | `descargar.html` | App de escritorio: descarga del instalador (la publicación más reciente de GitHub que lo tenga), vista previa, notas del parche y guía. |
 
-Desde diciembre de 2026 la web es solo eso. La tienda, los retos, las misiones, los Pickems, los perfiles y el overlay de OBS se quitaron; siguen en el historial de git.
+Desde diciembre de 2026 la web es solo eso. La tienda, los retos, las misiones, los Pickems, los perfiles, las páginas de partidas y el overlay de OBS se quitaron; siguen en el historial de git.
 
 ---
 
@@ -21,12 +21,12 @@ Desde diciembre de 2026 la web es solo eso. La tienda, los retos, las misiones, 
 
 ```
 Riot ──► Edge Functions (cron cada 1–15 min) ──► Base de datos (Supabase) ──► App de escritorio (con sesión)
-                                                        └──► ranking_publico() ──► Web (sin login, cada 60 s)
+                                                        └──► lectura pública + Realtime ──► Web (sin login, en vivo)
 ```
 
 - **Backend**: un proyecto de Supabase **solo para la app** (`supabase-app/`), en la organización FriendsOrg. Plan y decisiones en `docs/migracion-solo-app.md`.
   - **Base de datos PostgreSQL** con RLS: las tablas solo se leen con sesión de Discord, y solo pueden iniciar sesión las cuentas autorizadas (`discord_autorizados` + Auth Hook *Before User Created*).
-  - **La web** no lee tablas: llama a la función pública `ranking_publico()`, que devuelve solo lo que enseña el ranking (Riot ID, servidor, ícono, rango, racha y si está en partida).
+  - **La web** lee sin sesión solo lo que enseña la portada: de `players`, las columnas públicas (Riot ID, servidor, ícono, rol, campeón y skin favoritos), más rangos, partidas, estado en partida, insignias, eventos, primera victoria y partida del mes. Lo demás (usuarios, Discord, IA, caché) sigue cerrado. Realtime avisa de cada cambio.
   - **Edge Functions** (`supabase-app/functions/`): hablan con Riot, OP.GG y Claude. Las automáticas las dispara `pg_cron` con una sola tarea, `tareas-programadas`, cada minuto; sin actividad, el rango y las partidas se consultan cada 15 minutos.
   - **Varias cuentas por persona** (LAN, EUW…): cada cuenta guarda su servidor (`players.plataforma`).
 - **Historial de 30 días**: la limpieza diaria borra partidas y rangos más antiguos (siempre se conserva el último rango de cada cuenta).
@@ -52,6 +52,7 @@ assets/
   supabase.js             Conexión a Supabase (URL, anon key y versión de supabase-js)
   lol-data.js             Datos de LoL compartidos (Data Dragon, rangos, roles, esc())
   tema.css                Tema común: paleta y fuentes de la identidad «Abisal»
+  partida-del-mes.js      Tarjeta «Partida del mes» de la portada
   nav-menu.js, iconos.js, esqueletos.js, lol-icons.js
   app/                    Capturas de la app para descargar.html
   iconos/                 Íconos Abisal (SVG 24×24 con currentColor)

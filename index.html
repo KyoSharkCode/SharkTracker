@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<!-- Seguridad (CSP): la página solo carga código y datos de lo que usa (Supabase del proyecto de la app,
-     jsDelivr, Data Dragon, CommunityDragon y Google Fonts). Si se agrega un servicio nuevo, hay que sumarlo aquí. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://fglgafhqugsmdijwsbur.supabase.co https://ddragon.leagueoflegends.com https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Seguridad (CSP): la página solo puede cargar código y datos de los servicios que usa SharkTracker
+     (Supabase, jsDelivr, Riot/DDragon, CommunityDragon, Meraki y Google Fonts). Si se agrega un
+     servicio nuevo, hay que sumarlo aquí (y en las demás páginas). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://fglgafhqugsmdijwsbur.supabase.co wss://fglgafhqugsmdijwsbur.supabase.co https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ranking de SoloQ del grupo de SharkTracker, en vivo.">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="logo/favicon.svg">
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
@@ -15,9 +15,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Albert+Sans:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
+  
   *{box-sizing:border-box;}
   body{
-    margin:0; min-height:100vh; color:var(--text); font-family:var(--f-ui);
+    margin:0; min-height:100vh; color:var(--text); font-family:'Albert Sans',system-ui,sans-serif;
     background:
       radial-gradient(1000px 460px at 15% -6%, rgba(61,255,210,.14), transparent 60%),
       radial-gradient(1000px 460px at 85% 6%, rgba(61,255,210,.10), transparent 60%),
@@ -26,116 +27,315 @@
   a{color:inherit;}
   .wrap{max-width:1080px; margin:0 auto; padding:44px 20px 80px;}
 
-  /* Cabecera: ☰ + logo y Sonar a la izquierda, título centrado, botón de la app a la derecha */
   header{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; margin-bottom:34px; padding-bottom:24px; border-bottom:1px solid var(--border);}
   .logo-slot{display:flex; align-items:center; gap:14px;}
   .logo-slot img{height:40px; width:auto; display:block;}
-  .live-indicator{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-dim); background:var(--panel); border:1px solid var(--border); padding:6px 12px; border-radius:999px; white-space:nowrap;}
+  /* Indicador de "en vivo" — igual que el sitio viejo: punto que
+     pulsa + "Sonar · hace X s / X min", para que quede claro en stream
+     que la página sigue actualizando y no se congeló. */
+  .live-indicator{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-dim); background:var(--panel); border:1px solid var(--border); padding:6px 12px; border-radius:999px;}
+  /* Punto del encabezado (datos en vivo): quieto, sin halo (el halo turquesa se quitó en el rediseño). */
   .pulse-dot{width:7px; height:7px; border-radius:50%; background:var(--accent); flex-shrink:0;}
-  .live-indicator.viejo .pulse-dot{background:var(--salmon);}
-  h1{grid-column:2; margin:0; text-align:center; font-family:var(--f-titulo); font-weight:700; font-size:clamp(21px,3vw,30px); letter-spacing:.01em; text-transform:uppercase; color:var(--text);}
+  @media (max-width:700px){ .live-indicator{display:none !important;} }
+  footer{display:flex; flex-direction:column; align-items:center; gap:12px;}
+  .footer-logo{height:26px; width:auto;}
+  h1{grid-column:2; margin:0; text-align:center; font-family:'Unbounded',sans-serif; font-weight:700; font-size:clamp(21px,3vw,30px); letter-spacing:.01em; text-transform:uppercase;
+     background:linear-gradient(90deg,#fff 0%,var(--accent) 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
   .header-end{grid-column:3; justify-self:end;}
   .app-btn{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px; border-radius:11px; border:1px solid var(--border); background:var(--panel); color:var(--text); text-decoration:none; font-weight:700; font-size:14px; transition:border-color .15s, background .15s;}
   .app-btn svg{width:18px; height:18px; color:var(--accent);}
   .app-btn:hover{border-color:var(--accent); background:rgba(61,255,210,.08);}
-  @media (max-width:700px){ .live-indicator{display:none;} .app-btn span{display:none;} .app-btn{padding:8px 11px;} }
+  @media (max-width:700px){ .app-btn span{display:none;} .app-btn{padding:8px 11px;} }
 
-  .section-title{display:flex; align-items:center; gap:10px; margin-bottom:18px; flex-wrap:wrap;}
-  .section-title .bar{width:4px; height:16px; border-radius:2px; background:var(--accent);}
-  .section-title h2{margin:0; font-family:var(--f-titulo); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.01em;}
+  .section-title{display:flex; align-items:center; gap:10px; margin-bottom:18px;}
+  .section-title .bar{width:4px; height:16px; border-radius:2px; background:var(--accent); box-shadow:none;}
+  .section-title h2{margin:0; font-family:'Unbounded',sans-serif; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.01em;}
   section{margin-bottom:44px;}
 
-  /* Filtro de servidor (solo si hay cuentas de más de uno) */
-  .servidores{margin-left:auto; display:flex; gap:6px;}
-  .servidores[hidden]{display:none;}
-  .chip{min-height:32px; padding:4px 12px; border-radius:99px; border:1px solid var(--border); background:transparent; color:var(--text-dim); font:600 13px var(--f-ui); cursor:pointer;}
-  .chip[aria-pressed="true"]{border-color:var(--accent); color:var(--text); background:rgba(61,255,210,.1);}
-
-  /* PODIO: #2 · #1 · #3, con el splash de la skin favorita de cada uno */
-  .podium-grid{display:flex; align-items:flex-end; gap:18px;}
-  .podium-card{flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:30px 14px 28px; min-height:250px; justify-content:center; position:relative; overflow:hidden; box-shadow:var(--sombra);}
+  /* PODIO */
+  .podium-grid{display:flex; align-items:flex-end; gap:18px; margin-bottom:24px;}
+  .podium-card{flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:30px 14px 28px; min-height:250px; justify-content:center; position:relative; overflow:hidden;}
   .podium-card > *{position:relative; z-index:1;}
-  .podium-card.rank1{flex:1.4; padding:44px 14px 40px; min-height:300px; border-color:rgba(61,255,210,.5); box-shadow:0 16px 40px rgba(0,0,0,.5);}
-  @keyframes podio-entra{from{opacity:0; transform:translateY(28px) scale(.97);} to{opacity:1; transform:none;}}
+  .podium-card{box-shadow:var(--sombra);}
+  /* Entrada del podio (solo la primera carga): sube con un rebote leve, primero el #1 y luego #2 y #3.
+     fill "backwards": al terminar no deja transform puesto. */
+  @keyframes podio-entra{from{opacity:0; transform:translateY(28px) scale(.97);} to{opacity:1; transform:translateY(0) scale(1);}}
   @keyframes podio-aparece{from{opacity:0;} to{opacity:1;}}
   .podium-card.entra{animation:podio-entra 720ms cubic-bezier(.34,1.42,.64,1) backwards; animation-delay:calc(60ms + var(--i, 0) * 90ms);}
   @media (prefers-reduced-motion:reduce){ .podium-card.entra{animation-name:podio-aparece; animation-duration:300ms;} }
+  .podium-card.rank1{flex:1.4; padding:44px 14px 40px; min-height:300px; border-color:rgba(61,255,210,.5); background:var(--panel); box-shadow:0 16px 40px rgba(0,0,0,.5);}
+  /* Fondo de la tarjeta = skin elegida (o campeón en vivo si está jugando) */
   .podium-splash{position:absolute; inset:0; z-index:0; background-size:cover; background-position:center 12%;}
   .podium-scrim{position:absolute; inset:0; z-index:0; background:linear-gradient(180deg, rgba(3,17,26,.2) 0%, rgba(3,17,26,.5) 45%, rgba(3,17,26,.94) 100%);}
-  .podium-chip{font-size:15px; font-weight:700; padding:2px 12px; border-radius:99px; background:var(--panel-2); color:var(--text-faint); border:1px solid var(--border); margin-bottom:10px;}
-  .rank1 .podium-chip{background:var(--accent); color:var(--on-accent); border:none;}
-  .rank2 .podium-chip{color:#D2EEEA; background:rgba(120,220,210,.1); border-color:transparent;}
-  .rank3 .podium-chip{color:#e8b48a; background:rgba(205,127,50,.18); border-color:transparent;}
-  .podium-crown{line-height:0; margin-bottom:8px; color:var(--gold);}
-  .podium-avatar{width:56px; height:56px; border-radius:50%; background:var(--placeholder); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--text-dim); margin-bottom:12px; overflow:hidden;}
-  .rank1 .podium-avatar{width:96px; height:96px; border:3px solid var(--accent); font-size:22px;}
-  .rank2 .podium-avatar{border-color:#C3E4E0;}
-  .rank3 .podium-avatar{border-color:#cd7f32;}
+  .podium-rank-chip{font-family:'Albert Sans',system-ui,sans-serif; font-size:15px; font-weight:700; padding:2px 12px; border-radius:99px; background:var(--panel-2); color:var(--text-faint); border:1px solid var(--border); margin-bottom:10px;}
+  .podium-card.rank1 .podium-rank-chip{background:var(--accent); color:var(--on-accent); border:none;}
+  /* Ícono grande de corona/medalla, con glow, además del chip de texto */
+  /* Corona del #1 (dibujada). El #2 y #3 llevan su número en el chip. */
+  .podium-medal{line-height:0; margin-bottom:8px;}
+  .podium-medal svg{width:44px; height:44px;}
+  .podium-medal.silver, .podium-medal.bronze{display:none;}
+  .podium-card:not(.rank1) .podium-rank-chip.silver{color:#D2EEEA; background:rgba(120,220,210,.1); border-color:transparent;}
+  .podium-card:not(.rank1) .podium-rank-chip.bronze{color:#e8b48a; background:rgba(205,127,50,.18); border-color:transparent;}
+  .podium-card.silver-ring .podium-avatar{border-color:#C3E4E0;}
+  .podium-card.bronze-ring .podium-avatar{border-color:#cd7f32;}
+  .podium-avatar{width:56px; height:56px; border-radius:50%; background:var(--placeholder); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Albert Sans',system-ui,sans-serif; font-weight:700; color:var(--text-dim); margin-bottom:12px; overflow:hidden;}
+  .podium-card.rank1 .podium-avatar{width:96px; height:96px; border:3px solid var(--accent); font-size:22px; color:var(--accent);}
   .podium-avatar img{width:100%; height:100%; object-fit:cover;}
-  .podium-name{font-size:14px; font-weight:800; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .rank1 .podium-name{font-size:19px;}
+  .podium-name{font-size:14px; font-weight:800;}
+  .podium-card.rank1 .podium-name{font-size:19px;}
+  /* Nombre de invocador → link a su perfil (solo el nombre; el resto de la fila
+     sigue abriendo el Historial Individual como antes) */
+  .nombre{overflow:hidden; text-overflow:ellipsis;}
   .podium-meta{font-size:12px; font-weight:600; color:var(--text-dim); margin:3px 0 10px;}
-  .podium-lp{font-family:var(--f-cifra); font-size:25px; font-weight:600; line-height:1.1; color:var(--accent);}
-  .rank1 .podium-lp{font-size:38px; color:var(--gold);}
-  .podium-tier{display:flex; align-items:center; justify-content:center; gap:5px; margin-top:4px; font-size:13px; color:var(--text-dim); font-weight:600;}
-  @media (max-width:640px){
-    .podium-grid{flex-direction:column; align-items:stretch;}
-    .podium-card, .podium-card.rank1{min-height:0; padding:22px 14px;}
-    .podium-card.rank1{order:-1;}
-  }
+  .podium-lp{font-family:'Red Hat Mono',ui-monospace,monospace; font-size:25px; font-weight:600; line-height:1.1; color:var(--accent);}
+  .podium-card.rank1 .podium-lp{font-size:38px; color:var(--gold);}
+  .podium-tier-row{display:flex; align-items:center; justify-content:center; gap:5px; margin-top:4px;}
+  .podium-tier{font-size:13px; color:var(--text-dim); font-weight:600;}
 
-  /* TABLA DEL RANKING */
-  .rank-table{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  /* Tarjetas destacadas (Primera Victoria, Rey de la Temporada) */
+  .spotlight-card{position:relative; overflow:hidden; display:flex; flex-wrap:wrap; align-items:center; column-gap:16px; row-gap:6px; background:var(--panel); border:1px solid rgba(255,181,71,.35); border-radius:var(--radius); padding:16px 20px; margin-bottom:0;}
+  .spotlight-badge{flex-basis:100%; color:var(--gold-soft); font-size:13px; font-weight:700;}
+  /* Primera victoria y Partida del mes, lado a lado */
+  .destacados-dia{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:44px;}
+  .destacados-dia section{margin:0;}
+  .destacados-dia .spotlight-card, .destacados-dia .mm-card{height:100%; box-sizing:border-box;}
+  /* Esqueletos de esta página (ver tema.css): tamaños calcados de las tarjetas reales. */
+  .destacados-dia .sk-stack{height:100%;}
+  .sk-dia{height:100%; min-height:108px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:12px; padding:14px 18px; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);}
+  .sk-dia-fila{display:flex; align-items:center; gap:12px;}
+  .sk .podium-card.rank1{min-height:403px;}
+  .sk-recientes .info-card{min-height:100px; box-sizing:border-box;}
+  @media (max-width:820px){ .destacados-dia{grid-template-columns:minmax(0,1fr);} }
+  .spotlight-icon{width:52px; height:52px; border-radius:12px; background:rgba(255,181,71,.16); border:2px solid var(--gold); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-family:'Albert Sans',system-ui,sans-serif; font-weight:700; overflow:hidden;}
+  .spotlight-icon img{width:100%; height:100%; object-fit:cover;}
+  /* Antes de que alguien gane hoy — misma tarjeta, atenuada. */
+  .spotlight-card.pending{border-color:var(--border); box-shadow:none; opacity:.8;}
+  .spotlight-card.pending .spotlight-badge{color:var(--text-faint);}
+  .spotlight-card.pending .spotlight-icon{background:var(--panel-2); border-color:var(--border); font-size:22px; color:var(--text-faint);}
+  .spotlight-champ{width:36px; height:36px; border-radius:8px; overflow:hidden; border:1px solid var(--gold); flex-shrink:0; background:var(--placeholder);}
+  .spotlight-champ img{width:100%; height:100%; object-fit:cover;}
+  .spotlight-meta{display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--text-dim); font-weight:500; margin-top:2px;}
+  .spotlight-meta .spells{display:flex; gap:3px;}
+  .spotlight-meta .spells img{width:16px; height:16px; border-radius:4px; border:1px solid var(--border); background:var(--placeholder);}
+  /* Rey de la Temporada — mismo estilo de tarjeta que Primera Victoria,
+     pero la etiqueta va como label arriba del nombre (con la corona en
+     línea) en vez de listón en la esquina, y el ícono de invocador
+     lleva una corona chiquita superpuesta, como se veía en el sitio
+     viejo (SoloQReto). */
+  .rey-avatar-wrap{position:relative; flex-shrink:0;}
+  .rey-crown-badge{position:absolute; top:-8px; left:-8px; width:22px; height:22px; border-radius:50%; background:var(--bg); box-shadow:0 0 0 1px var(--gold); display:flex; align-items:center; justify-content:center; line-height:0;}
+  .rey-label{font-size:13px; font-weight:700; color:var(--gold-soft); display:flex; align-items:center; gap:6px;}
+
+  /* Grids de tarjetas (badges recientes / destacados semana) */
+  .cards-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .info-card{display:flex; align-items:center; gap:14px; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 16px;}
+  .info-card .ico{width:40px; height:40px; border-radius:10px; background:rgba(120,220,210,.05); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .info-label{font-size:12px; font-weight:600; color:var(--text-dim);}
+  .info-player{font-size:15px; font-weight:700; margin:2px 0;}
+  .info-detail{font-size:13px; color:var(--accent); font-weight:600; display:flex; align-items:center; gap:5px;}
+  /* Últimas 10 partidas: una sola franja con separadores */
+  #badges-recientes, .sk-recientes{gap:0; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  #badges-recientes .info-card, .sk-recientes .info-card{background:none; border:0; border-radius:0; border-right:1px solid var(--border); padding:18px 22px;}
+  #badges-recientes .info-card:last-child, .sk-recientes .info-card:last-child{border-right:0;}
+  /* Destacados de la semana: 4 columnas compactas; los que no tienen dueño van en una línea */
+  /* Destacados: flex centrado; las columnas (--cols) las elige el JS según cuántas tarjetas hay,
+     para que las filas queden parejas y la última, centrada. */
+  #destacados-semana, .sk-destacados{display:flex; flex-wrap:wrap; justify-content:center; gap:12px; --cols:4;}
+  #destacados-semana .info-card, .sk-destacados .info-card{flex:0 0 calc((100% - (var(--cols) - 1) * 12px) / var(--cols)); min-width:0; box-sizing:border-box; align-items:flex-start;}
+  #destacados-semana .info-card .ico{display:none;}
+  .sin-duenyo{margin:12px 0 0; font-size:13px; color:var(--text-faint);}
+  @media (max-width:900px){ #destacados-semana, .sk-destacados{--cols:2 !important;} }
+  @media (max-width:560px){ #destacados-semana, .sk-destacados{--cols:1 !important;} }
+  @media (max-width:700px){ #badges-recientes .info-card, .sk-recientes .info-card{border-right:0; border-bottom:1px solid var(--border);} }
+  .badge-champ-icon{width:18px; height:18px; border-radius:4px; object-fit:cover; flex-shrink:0;}
+  @media (max-width:700px){ .cards-grid{grid-template-columns:1fr 1fr;} }
+
+  /* Ranking */
+  .filter-bar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .filter-bar select{background:var(--panel); color:var(--text); border:1px solid rgba(120,220,210,.14); padding:8px 12px; border-radius:10px; font-family:inherit; font-size:14px; cursor:pointer;}
   .rank-head, .rank-row{display:flex; align-items:center; gap:14px;}
+  /* Ranking: una sola tabla (panel con separadores) en lugar de una tarjeta por fila. */
+  .rank-table{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
   .rank-head{padding:12px 20px; font-size:12px; font-weight:600; color:var(--text-faint); border-bottom:1px solid var(--border);}
-  .rank-row{min-height:72px; padding:12px 20px; border-bottom:1px solid var(--border);}
+  .rank-list{display:flex; flex-direction:column; gap:0;}
+  .rank-row{min-height:72px; padding:12px 20px; background:transparent; border:0; border-bottom:1px solid var(--border); border-radius:0; position:relative; overflow:hidden; contain:paint; display:flex; align-items:center;}
   .rank-row:last-child{border-bottom:0;}
   .rank-row:first-child{background:rgba(61,255,210,.05);}
-  .col-pos{width:28px; flex-shrink:0; font-family:var(--f-cifra); font-size:15px; font-weight:600; color:var(--text-faint); text-align:center;}
-  .col-pos.pos-1{color:var(--gold);} .col-pos.pos-2{color:#D2EEEA;} .col-pos.pos-3{color:#e8b48a;}
-  .col-avatar{width:44px; height:44px; flex-shrink:0; border-radius:50%; overflow:hidden; background:var(--placeholder); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--text-dim);}
-  .col-avatar img{width:100%; height:100%; object-fit:cover;}
-  .col-name{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;}
-  .nombre{font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .nombre .tag{color:var(--text-faint); font-weight:600; font-size:14px;}
-  .servidor{align-self:flex-start; font-size:11px; font-weight:800; letter-spacing:.05em; color:var(--text-dim); border:1px solid var(--border); border-radius:6px; padding:1px 6px;}
+  /* Racha — solo el icono 🔥/❄️ + un borde que "respira" alrededor de
+     toda la fila. Va en un ::after propio (no en la animación de la fila)
+     para no pisarse con los efectos de fila de la tienda, que usan su
+     propia animación/capa. Sin partículas: así una decoración comprada
+     no queda sobrecargada. */
+  .rank-row.streak-fire, .rank-row.streak-ice{--streak-c:255,95,61;}
+  .rank-row.streak-ice{--streak-c:125,211,252;}
+  .rank-row.streak-fire{border-color:rgba(var(--streak-c),.55);}
+  .rank-row.streak-ice{border-color:rgba(var(--streak-c),.5);}
+  .rank-row.streak-fire::after, .rank-row.streak-ice::after{content:''; position:absolute; inset:0; z-index:2; pointer-events:none; border-radius:inherit;
+    box-shadow:inset 0 0 0 1px rgba(var(--streak-c),.7);
+    animation:streak-border 2.4s ease-in-out infinite;}
+  .rank-row.streak-ice::after{animation-duration:2.8s;}
+  @keyframes streak-border{
+    0%,100%{box-shadow:inset 0 0 0 1px rgba(var(--streak-c),.55), inset 0 0 8px rgba(var(--streak-c),.14);}
+    50%{box-shadow:inset 0 0 0 1.5px rgba(var(--streak-c),.95), inset 0 0 16px rgba(var(--streak-c),.32);}}
+  .row-content{position:relative; z-index:1; display:flex; align-items:center; gap:14px; width:100%;}
+  .col-pos{width:28px; font-family:'Red Hat Mono',ui-monospace,monospace; font-size:15px; font-weight:600; color:var(--text-faint); text-align:center; line-height:0;}
+  .col-pos.pos-1{color:var(--gold);}
+  .col-pos.pos-2{color:#D2EEEA;}
+  .col-pos.pos-3{color:#e8b48a;}
+  .col-avatar{position:relative; width:44px; height:44px; flex-shrink:0;}
+  .avatar-circle{width:100%; height:100%; border-radius:50%; overflow:hidden; background:var(--placeholder); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Albert Sans',system-ui,sans-serif; font-weight:700; font-size:12px;}
+  /* Racha (🔥/❄️ de antes) + últimas 5: columna propia, ya no pegada al nombre. */
   .col-forma{width:168px; flex-shrink:0; display:flex; align-items:center; gap:8px;}
+  .racha{width:52px; display:flex; align-items:center; gap:4px; font-size:13px; font-weight:700; white-space:nowrap;}
+  .racha.fire{color:var(--gold);} .racha.ice{color:#7FD4FF;}
   .ultimas{display:flex; gap:4px;}
-  .ultimas i{width:16px; height:16px; border-radius:5px; display:block; font-style:normal;}
-  .ultimas i.v{background:var(--accent);} .ultimas i.d{background:rgba(255,111,142,.75);}
-  .ultimas i.vacio{background:rgba(120,220,210,.08);}
-  .racha{display:flex; align-items:center; gap:3px; font-size:13px; font-weight:700;}
-  .racha.fuego{color:var(--frenesi);} .racha.hielo{color:var(--helado);}
-  .col-estado{width:130px; flex-shrink:0; font-size:13px; color:var(--text-dim);}
-  .en-partida{display:inline-flex; align-items:center; gap:7px; color:var(--text); font-weight:600;}
-  .en-partida img{width:22px; height:22px; border-radius:6px;}
-  .en-partida .punto{width:7px; height:7px; border-radius:50%; background:var(--danger); flex-shrink:0;}
-  .col-role{width:86px; flex-shrink:0;}
-  .role-pill{display:inline-block; min-width:64px; text-align:center; background:rgba(120,220,210,.06); color:var(--text-dim); font-size:12px; font-weight:600; padding:3px 10px; border-radius:99px;}
-  .col-rank{width:150px; flex-shrink:0; display:flex; align-items:center; gap:8px;}
-  .rank-emblem{width:26px; height:26px; flex-shrink:0;}
-  .tier{font-size:14px; font-weight:700; line-height:1.25;}
-  .lp{font-family:var(--f-cifra); font-size:13px; color:var(--text-dim); font-weight:600; line-height:1.25;}
-  .col-wr{width:110px; flex-shrink:0;}
-  .wr-pct{font-family:var(--f-cifra); font-size:14px; font-weight:600; margin-bottom:5px;}
-  .wr-pct small{font-family:var(--f-ui); font-size:12px; color:var(--text-faint); font-weight:600;}
+  .ultimas i{width:15px; height:15px; border-radius:4px; background:rgba(120,220,210,.08);}
+  .ultimas i.w{background:var(--blue);} .ultimas i.l{background:var(--red);}
+  .col-role{width:96px; flex-shrink:0;}
+  /* Todas las píldoras del mismo ancho; la flecha tiene su propio hueco fijo
+     (aunque no haya flecha) para que nada se desplace. */
+  .role-pill, .role-head{display:inline-block; width:74px; text-align:center; box-sizing:border-box;}
+  .role-pill{ background:rgba(120,220,210,.06); color:var(--text-dim); font-size:12px; font-weight:600; padding:3px 10px; border-radius:99px;}
+  .avatar-circle img{width:100%; height:100%; object-fit:cover;}
+  .col-name{flex-grow:1; min-width:0; font-size:16px; font-weight:700; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .col-estado{width:120px; display:flex; flex-direction:column; align-items:flex-start; gap:3px;}
+  /* Dúo en vivo: dos+ del roster en la misma partida ahora mismo,
+     mismo equipo — chip pequeño bajo "En partida", igual que hacía el
+     sitio viejo con duo_con. */
+  .duo-tag{font-size:12px; font-weight:600; display:flex; align-items:center; gap:4px; color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+  .champ-mini{width:20px; height:20px; border-radius:5px; overflow:hidden; flex-shrink:0; background:var(--placeholder); border:1px solid var(--border);}
+  .champ-mini img{width:100%; height:100%; object-fit:cover;}
+  /* Estado: punto + texto. "En partida" resalta en verde; desconectado queda discreto. */
+  .status-chip{display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:500; white-space:nowrap; text-decoration:none;}
+  .status-chip::before{content:''; width:7px; height:7px; border-radius:50%; background:#4a5768; flex-shrink:0;}
+  .status-chip.offline{color:var(--text-faint);}
+  .status-chip.in-game{color:var(--green); font-weight:600;} .status-chip.in-game::before{background:var(--green);}
+  a.status-chip:hover{text-decoration:underline; text-underline-offset:3px;}
+  .col-role{width:92px; flex-shrink:0; font-size:12px; color:var(--text-dim); font-weight:600; display:flex; align-items:center; gap:6px;}
+  /* LP ganados/perdidos en sus últimas 5 de SoloQ (junto a los LP) */
+  .lp-delta{font-size:12px; font-weight:700; margin-left:4px;}
+  .lp-delta.up{color:var(--green);} .lp-delta.down{color:var(--red-soft);}
+  .col-rank{width:150px; display:flex; align-items:center; gap:8px;}
+  .rank-emblem{width:18px; height:18px; flex-shrink:0;}
+  .col-rank .tier-lp .tier{font-size:14px; color:var(--text); font-weight:700; line-height:1.25;}
+  .col-rank .tier-lp .lp{font-size:13px; color:var(--text-dim); font-weight:600; line-height:1.25;}
+  .col-wr{width:110px;}
+  .wr-pct{font-size:14px; font-weight:600; color:var(--text); margin-bottom:5px;}
   .wr-bar{height:4px; background:rgba(120,220,210,.08); border-radius:99px; overflow:hidden;}
   .wr-fill{height:100%; background:var(--accent);}
-  .vacio-txt{padding:28px 20px; text-align:center; color:var(--text-dim);}
-  @media (max-width:860px){
+  @media (max-width:760px){
     .rank-head{display:none;}
     .col-role, .col-wr, .col-forma{display:none;}
-    .rank-row{display:grid; grid-template-columns:28px 44px minmax(0,1fr) auto; grid-template-areas:"pos av name rank" "pos av est est"; column-gap:12px; row-gap:4px;}
+  }
+  /* Celular: que el nombre del jugador siempre quepa (la franja del campeón se oculta) y el header no se desborde. */
+  @media (max-width:560px){
+    header{grid-template-columns:auto 1fr auto; gap:8px;}
+    header h1{font-size:18px;}
+    .cards-grid{grid-template-columns:minmax(0,1fr);}
+    /* El estado va debajo del nombre (si no, "Desconectado" deja el nombre en 1 letra). */
+    .row-content{display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; grid-template-areas:"pos av name rank" "pos av est rank"; column-gap:8px; row-gap:2px;}
     .col-pos{grid-area:pos;} .col-avatar{grid-area:av;} .col-name{grid-area:name;} .col-rank{grid-area:rank; width:auto;}
-    .col-estado{grid-area:est; width:auto;}
+    .col-estado{grid-area:est; width:auto; min-width:0;}
+    .col-estado .status-chip{font-size:12px;}
+    /* Área tocable del nombre: que no la recorte la columna. */
+    .col-name{overflow:visible;} .col-name .nombre{display:block; min-width:0; overflow:hidden; text-overflow:ellipsis;}
   }
 
-  /* Esqueletos (tema.css + assets/esqueletos.js) */
-  .sk .podium-card.rank1{min-height:300px;}
+  /* Historial Individual — últimas 5 partidas SoloQ del jugador
+     seleccionado en el ranking (click en una fila). */
+  .rank-row{cursor:pointer; transition:border-color .15s ease, box-shadow .2s ease;}
+  /* Hover (solo con ratón): la fila se aclara un poco y los cuadraditos de las últimas 5 crecen
+     en cascada. Al salir vuelven sin retraso. */
+  .ultimas i{transition:transform 180ms cubic-bezier(.23,1,.32,1);}
+  @media (hover:hover) and (pointer:fine){
+    .rank-row:hover{box-shadow:inset 0 0 0 999px rgba(120,220,210,.035);}
+    .rank-row:hover .ultimas i{transform:scale(1.15);}
+    .rank-row:hover .ultimas i:nth-child(2){transition-delay:20ms;}
+    .rank-row:hover .ultimas i:nth-child(3){transition-delay:40ms;}
+    .rank-row:hover .ultimas i:nth-child(4){transition-delay:60ms;}
+    .rank-row:hover .ultimas i:nth-child(5){transition-delay:80ms;}
+  }
+  .rank-row.active{background:rgba(61,255,210,.08);}
+  /* El aro de selección NO va como box-shadow de .rank-row: eso pinta
+     por DEBAJO de .row-content (que tiene z-index:1 para ir encima de
+     las partículas/shimmer de racha), así que la cabecita del campeón
+     lo tapaba en el tramo donde vive. Poniéndolo en un ::after de
+     .row-content (que pinta último, encima de todo su contenido,
+     incluida la cabecita) queda siempre visible, dé la vuelta completa
+     a la fila. */
+  .rank-row.active .row-content::after{content:''; position:absolute; inset:-12px -20px; z-index:5; pointer-events:none; box-shadow:3px 0 0 0 var(--accent) inset;}
+  .history-panel{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  /* Historial individual + temporada, lado a lado */
+  .historial-temporada{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:20px;}
+  .historial-temporada > div{min-width:0;}
+  .historial-temporada #rey-temporada-section{margin:0 0 12px;}
+  .historial-temporada .spotlight-card{margin:0;}
+  .historial-temporada .countdown-grid{grid-template-columns:minmax(0,1fr) !important;}
+  @media (max-width:900px){ .historial-temporada{grid-template-columns:minmax(0,1fr);} }
+  .history-who{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-dim);}
+  .history-hint{font-size:12px; color:var(--text-faint); margin:0 0 14px;}
+  .matches{display:flex; flex-direction:column; gap:0;}
+  .match{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--border); text-decoration:none; color:inherit;}
+  .match:last-child{border-bottom:0;}
+  .match-icons{display:flex; align-items:center; gap:5px;}
+  .match .champ-icon{width:36px; height:36px; border-radius:8px; object-fit:cover; background:var(--placeholder); flex-shrink:0;}
+  .match-spells{display:flex; flex-direction:column; gap:3px;}
+  .match-spells img{width:16px; height:16px; border-radius:4px; border:1px solid var(--border); background:var(--placeholder);}
+  .match-runes{display:flex; flex-direction:column; gap:3px;}
+  .match-runes img{width:16px; height:16px; border-radius:50%; border:1px solid var(--border); background:var(--placeholder); object-fit:contain; padding:1px;}
+  .match-champ{font-size:14px; font-weight:700; color:var(--text);}
+  .match-kda{font-size:13px; color:var(--text-dim);}
+  .match-duo{font-size:12px; font-weight:600; color:var(--accent); margin-top:2px; display:flex; align-items:center; gap:5px;}
+  .servidor{font-size:10px; font-weight:800; letter-spacing:.05em; color:var(--text-dim); border:1px solid var(--border); border-radius:5px; padding:0 5px; margin-left:7px; vertical-align:2px;}
+  .match-result-block{display:flex; flex-direction:column; align-items:flex-end; gap:4px;}
+  .result-chip{font-size:12px; font-weight:700; padding:3px 10px; border-radius:6px; text-align:center;}
+  .result-chip.victoria{color:var(--blue-soft); background:rgba(90,169,255,.12);}
+  .result-chip.derrota{color:var(--red-soft); background:rgba(255,111,142,.12);}
+  .result-chip.remake{color:var(--text-faint); background:rgba(161,161,170,.1);}
+  .lp-change{font-size:13px; font-weight:700;}
+  .lp-change.win{color:var(--green);}
+  .lp-change.loss{color:var(--red-soft);}
+  .egida-tag{font-size:12px; font-weight:700; color:var(--text-dim); background:rgba(120,220,210,.08); border:1px dashed rgba(120,220,210,.35); border-radius:99px; padding:2px 8px; white-space:nowrap; display:inline-flex; align-items:center; gap:4px;}
+  .egida-tag img{width:12px; height:12px; object-fit:contain;}
+  .autofill-tag{font-size:12px; font-weight:700; color:var(--gold); background:rgba(255,181,71,.08); border:1px dashed rgba(255,181,71,.45); border-radius:99px; padding:2px 8px; white-space:nowrap; cursor:help;}
 
-  footer{margin-top:60px; padding-top:32px; border-top:1px solid var(--border); display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; color:var(--text-dim); font-size:13px;}
-  .footer-logo{height:26px; width:auto;}
-  footer .legal{max-width:640px; font-size:12px; line-height:1.5; opacity:.75;}
+  /* Historial de logros */
+  .logros-panel{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
+  .logro-item{display:flex; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--border);}
+  .logro-item:last-child{border-bottom:none;}
+  .logro-icon{width:34px; height:34px; border-radius:50%; background:color-mix(in srgb, var(--c, var(--text-dim)) 14%, transparent); color:var(--c, var(--text-dim)); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .logro-icon img{width:20px; height:20px;}
+  .logro-text{font-size:14px; font-weight:500; color:var(--text-dim);}
+  .logro-text b{color:var(--text); font-weight:700;}
+  .logro-detail{font-size:13px; color:var(--text-dim); font-weight:500; margin-top:2px;}
+  .logro-time{font-size:13px; color:var(--text-faint); flex-shrink:0;}
+  .empty{padding:24px; text-align:center; color:var(--text-faint); font-size:13px;}
+
+  /* Cuenta regresiva */
+  .countdown-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px;}
+  .countdown-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; text-align:left;}
+  .countdown-label{font-size:13px; font-weight:600; color:var(--text-dim); margin-bottom:8px;}
+  .countdown-digits{display:flex; justify-content:flex-start; gap:10px;}
+  .cd-unit{display:flex; align-items:baseline; gap:2px; min-width:0;}
+  .cd-value{font-family:'Red Hat Mono',ui-monospace,monospace; font-size:20px; font-weight:600; color:var(--accent); line-height:1;}
+  .cd-caption{font-size:12px; color:var(--text-faint); margin-top:0;}
+  .countdown-card.finished .cd-value{color:var(--gold);}
+  a.countdown-card{display:block; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s;}
+  a.countdown-card:hover{border-color:var(--accent);}
+  @media (max-width:600px){ .countdown-grid{grid-template-columns:1fr;} }
+
+  /* Barrido — cuando un dato en vivo cambia (LP, rango, winrate...) se
+     resalta con un brillo que cruza el elemento, sin reconstruir ni
+     parpadear el resto de la fila. */
+  .value-changed{position:relative; display:inline-block; animation:value-flash .9s ease;}
+  .value-changed::after{content:''; position:absolute; top:0; left:-60%; width:50%; height:100%; pointer-events:none;
+    background:linear-gradient(100deg, transparent, rgba(120,220,210,.75), transparent);
+    animation:sweep-shine .9s ease;}
+  @keyframes value-flash{ 0%{ filter:brightness(1);} 18%{ filter:brightness(1.6); } 100%{ filter:brightness(1); } }
+  @keyframes sweep-shine{ from{ left:-60%; } to{ left:130%; } }
+
+  footer{margin-top:60px; padding-top:32px; border-top:1px solid var(--border); text-align:center; color:var(--text-dim); font-size:13px;}
+  footer .legal{max-width:640px; margin:0 auto; font-size:12px; line-height:1.5; color:var(--text-faint, var(--text-dim)); opacity:.75;}
 </style>
 <link rel="stylesheet" href="assets/tema.css">
 </head>
@@ -145,7 +345,10 @@
   <header>
     <div class="logo-slot">
       <img src="logo/simbolo.svg" alt="SharkTracker">
-      <div class="live-indicator" id="sonar"><span class="pulse-dot"></span><span id="sonar-txt">Cargando…</span></div>
+      <div class="live-indicator" id="live-indicator">
+        <span class="pulse-dot"></span>
+        <span id="live-indicator-text">Cargando…</span>
+      </div>
     </div>
     <h1>SharkTracker</h1>
     <div class="header-end">
@@ -158,39 +361,87 @@
 
   <section>
     <div class="sk-stack">
-      <div class="podium-grid" id="podio"></div>
-      <div class="podium-grid sk" aria-hidden="true">
-        <div class="podium-card"><span class="sk-b sk-c" style="width:56px;height:56px"></span><span style="height:12px"></span><span class="sk-b" style="width:60%;height:14px"></span><span style="height:10px"></span><span class="sk-b" style="width:46%;height:30px"></span></div>
-        <div class="podium-card rank1"><span class="sk-b sk-c" style="width:96px;height:96px"></span><span style="height:12px"></span><span class="sk-b" style="width:60%;height:16px"></span><span style="height:10px"></span><span class="sk-b" style="width:46%;height:46px"></span></div>
-        <div class="podium-card"><span class="sk-b sk-c" style="width:56px;height:56px"></span><span style="height:12px"></span><span class="sk-b" style="width:60%;height:14px"></span><span style="height:10px"></span><span class="sk-b" style="width:46%;height:30px"></span></div>
+      <div class="podium-grid" id="podium"></div>
+      <div class="podium-grid sk" aria-hidden="true"><div class="podium-card silver-ring"><span class="sk-b sk-p" style="width:34px;height:20px"></span><span style="height:12px"></span><span class="sk-b sk-c" style="width:56px;height:56px"></span><span style="height:12px"></span><span class="sk-b" style="width:60%;height:14px"></span><span style="height:6px"></span><span class="sk-b" style="width:28%;height:10px"></span><span style="height:10px"></span><span class="sk-b" style="width:46%;height:30px"></span><span style="height:8px"></span><span class="sk-b" style="width:38%;height:12px"></span></div><div class="podium-card rank1"><span class="sk-b sk-c" style="width:44px;height:44px"></span><span style="height:8px"></span><span class="sk-b sk-p" style="width:34px;height:20px"></span><span style="height:12px"></span><span class="sk-b sk-c" style="width:96px;height:96px"></span><span style="height:12px"></span><span class="sk-b" style="width:60%;height:16px"></span><span style="height:6px"></span><span class="sk-b" style="width:28%;height:10px"></span><span style="height:10px"></span><span class="sk-b" style="width:46%;height:46px"></span><span style="height:8px"></span><span class="sk-b" style="width:38%;height:12px"></span></div><div class="podium-card bronze-ring"><span class="sk-b sk-p" style="width:34px;height:20px"></span><span style="height:12px"></span><span class="sk-b sk-c" style="width:56px;height:56px"></span><span style="height:12px"></span><span class="sk-b" style="width:60%;height:14px"></span><span style="height:6px"></span><span class="sk-b" style="width:28%;height:10px"></span><span style="height:10px"></span><span class="sk-b" style="width:46%;height:30px"></span><span style="height:8px"></span><span class="sk-b" style="width:38%;height:12px"></span></div></div>
+    </div>
+  </section>
+
+  <div class="destacados-dia">
+    <section id="primera-victoria-section">
+      <div class="sk-stack">
+        <div id="primera-victoria"></div>
+        <div class="sk"><div class="sk-dia" aria-hidden="true"><span class="sk-b" style="width:40%;height:11px"></span><div class="sk-dia-fila"><span class="sk-b sk-c" style="width:46px;height:46px"></span><span class="sk-b sk-r" style="width:36px;height:36px"></span><div style="flex:1;min-width:0"><span class="sk-b" style="width:50%;height:15px"></span><span style="height:7px"></span><span class="sk-b" style="width:75%;height:11px"></span></div><span class="sk-b" style="width:44px;height:22px"></span></div></div></div>
       </div>
+    </section>
+
+    <section id="partida-mes-section">
+      <div class="sk-stack">
+        <div id="partida-mes"></div>
+        <div class="sk"><div class="sk-dia" aria-hidden="true"><span class="sk-b" style="width:40%;height:11px"></span><div class="sk-dia-fila"><span class="sk-b sk-c" style="width:46px;height:46px"></span><span class="sk-b sk-r" style="width:36px;height:36px"></span><div style="flex:1;min-width:0"><span class="sk-b" style="width:50%;height:15px"></span><span style="height:7px"></span><span class="sk-b" style="width:75%;height:11px"></span></div><span class="sk-b" style="width:44px;height:22px"></span></div></div></div>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <div class="section-title"><span class="bar"></span><h2>Últimas 10 Partidas</h2></div>
+    <div class="sk-stack">
+      <div class="cards-grid" id="badges-recientes"></div>
+      <div class="cards-grid sk-recientes sk" aria-hidden="true"><div class="info-card"><span class="sk-b sk-r" style="width:40px;height:40px"></span><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><span class="sk-b sk-r" style="width:40px;height:40px"></span><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><span class="sk-b sk-r" style="width:40px;height:40px"></span><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div></div>
     </div>
   </section>
 
   <section>
-    <div class="section-title">
-      <span class="bar"></span><h2>Ranking SoloQ</h2>
-      <div class="servidores" id="servidores" role="group" aria-label="Servidor" hidden></div>
+    <div class="filter-bar">
+      <div class="section-title" style="margin:0;"><span class="bar"></span><h2>Ranking Global (SoloQ)</h2></div>
+      <select id="elo-filter">
+        <option value="ALL">Todos los Elos</option>
+      </select>
     </div>
     <div class="rank-table">
       <div class="rank-head">
-        <div class="col-pos">#</div><div style="width:44px"></div>
-        <div style="flex:1">Jugador</div>
+        <div class="col-pos">#</div><div style="width:44px;"></div>
+        <div style="flex-grow:1;">Jugador</div>
         <div class="col-forma">Racha · últimas 5</div>
         <div class="col-estado">Estado</div>
-        <div class="col-role">Rol</div>
+        <div class="col-role"><span class="role-head">Rol (10p)</span></div>
         <div class="col-rank">Rango</div>
         <div class="col-wr">Winrate</div>
       </div>
       <div class="sk-stack">
-        <div id="ranking"></div>
-        <div class="sk" aria-hidden="true">
-          <div class="rank-row"><span class="sk-b sk-c" style="width:44px;height:44px;margin-left:42px"></span><span class="sk-b" style="width:40%;height:15px"></span></div>
-          <div class="rank-row"><span class="sk-b sk-c" style="width:44px;height:44px;margin-left:42px"></span><span class="sk-b" style="width:40%;height:15px"></span></div>
-          <div class="rank-row"><span class="sk-b sk-c" style="width:44px;height:44px;margin-left:42px"></span><span class="sk-b" style="width:40%;height:15px"></span></div>
-        </div>
+        <div class="rank-list" id="ranking-list"></div>
+        <div class="rank-list sk" aria-hidden="true"><div class="rank-row"><div class="row-content"><div class="col-pos"><span class="sk-b sk-m" style="width:12px;height:14px"></span></div><div class="col-avatar"><span class="sk-b sk-c" style="width:44px;height:44px"></span></div><div class="col-name"><span class="sk-b" style="width:52%;height:15px"></span></div><div class="col-forma"><span class="sk-b" style="width:118px;height:15px"></span></div><div class="col-estado"><span class="sk-b" style="width:92px;height:12px"></span></div><div class="col-role"><span class="sk-b sk-p" style="width:74px;height:20px"></span></div><div class="col-rank"><span class="sk-b sk-c" style="width:28px;height:28px;flex-shrink:0"></span><div style="flex:1"><span class="sk-b" style="width:70%;height:13px"></span><span style="height:5px"></span><span class="sk-b" style="width:45%;height:11px"></span></div></div><div class="col-wr"><span class="sk-b" style="width:40%;height:13px"></span><span style="height:7px"></span><span class="sk-b" style="width:100%;height:4px"></span></div></div></div><div class="rank-row"><div class="row-content"><div class="col-pos"><span class="sk-b sk-m" style="width:12px;height:14px"></span></div><div class="col-avatar"><span class="sk-b sk-c" style="width:44px;height:44px"></span></div><div class="col-name"><span class="sk-b" style="width:52%;height:15px"></span></div><div class="col-forma"><span class="sk-b" style="width:118px;height:15px"></span></div><div class="col-estado"><span class="sk-b" style="width:92px;height:12px"></span></div><div class="col-role"><span class="sk-b sk-p" style="width:74px;height:20px"></span></div><div class="col-rank"><span class="sk-b sk-c" style="width:28px;height:28px;flex-shrink:0"></span><div style="flex:1"><span class="sk-b" style="width:70%;height:13px"></span><span style="height:5px"></span><span class="sk-b" style="width:45%;height:11px"></span></div></div><div class="col-wr"><span class="sk-b" style="width:40%;height:13px"></span><span style="height:7px"></span><span class="sk-b" style="width:100%;height:4px"></span></div></div></div><div class="rank-row"><div class="row-content"><div class="col-pos"><span class="sk-b sk-m" style="width:12px;height:14px"></span></div><div class="col-avatar"><span class="sk-b sk-c" style="width:44px;height:44px"></span></div><div class="col-name"><span class="sk-b" style="width:52%;height:15px"></span></div><div class="col-forma"><span class="sk-b" style="width:118px;height:15px"></span></div><div class="col-estado"><span class="sk-b" style="width:92px;height:12px"></span></div><div class="col-role"><span class="sk-b sk-p" style="width:74px;height:20px"></span></div><div class="col-rank"><span class="sk-b sk-c" style="width:28px;height:28px;flex-shrink:0"></span><div style="flex:1"><span class="sk-b" style="width:70%;height:13px"></span><span style="height:5px"></span><span class="sk-b" style="width:45%;height:11px"></span></div></div><div class="col-wr"><span class="sk-b" style="width:40%;height:13px"></span><span style="height:7px"></span><span class="sk-b" style="width:100%;height:4px"></span></div></div></div><div class="rank-row"><div class="row-content"><div class="col-pos"><span class="sk-b sk-m" style="width:12px;height:14px"></span></div><div class="col-avatar"><span class="sk-b sk-c" style="width:44px;height:44px"></span></div><div class="col-name"><span class="sk-b" style="width:52%;height:15px"></span></div><div class="col-forma"><span class="sk-b" style="width:118px;height:15px"></span></div><div class="col-estado"><span class="sk-b" style="width:92px;height:12px"></span></div><div class="col-role"><span class="sk-b sk-p" style="width:74px;height:20px"></span></div><div class="col-rank"><span class="sk-b sk-c" style="width:28px;height:28px;flex-shrink:0"></span><div style="flex:1"><span class="sk-b" style="width:70%;height:13px"></span><span style="height:5px"></span><span class="sk-b" style="width:45%;height:11px"></span></div></div><div class="col-wr"><span class="sk-b" style="width:40%;height:13px"></span><span style="height:7px"></span><span class="sk-b" style="width:100%;height:4px"></span></div></div></div><div class="rank-row"><div class="row-content"><div class="col-pos"><span class="sk-b sk-m" style="width:12px;height:14px"></span></div><div class="col-avatar"><span class="sk-b sk-c" style="width:44px;height:44px"></span></div><div class="col-name"><span class="sk-b" style="width:52%;height:15px"></span></div><div class="col-forma"><span class="sk-b" style="width:118px;height:15px"></span></div><div class="col-estado"><span class="sk-b" style="width:92px;height:12px"></span></div><div class="col-role"><span class="sk-b sk-p" style="width:74px;height:20px"></span></div><div class="col-rank"><span class="sk-b sk-c" style="width:28px;height:28px;flex-shrink:0"></span><div style="flex:1"><span class="sk-b" style="width:70%;height:13px"></span><span style="height:5px"></span><span class="sk-b" style="width:45%;height:11px"></span></div></div><div class="col-wr"><span class="sk-b" style="width:40%;height:13px"></span><span style="height:7px"></span><span class="sk-b" style="width:100%;height:4px"></span></div></div></div><div class="rank-row"><div class="row-content"><div class="col-pos"><span class="sk-b sk-m" style="width:12px;height:14px"></span></div><div class="col-avatar"><span class="sk-b sk-c" style="width:44px;height:44px"></span></div><div class="col-name"><span class="sk-b" style="width:52%;height:15px"></span></div><div class="col-forma"><span class="sk-b" style="width:118px;height:15px"></span></div><div class="col-estado"><span class="sk-b" style="width:92px;height:12px"></span></div><div class="col-role"><span class="sk-b sk-p" style="width:74px;height:20px"></span></div><div class="col-rank"><span class="sk-b sk-c" style="width:28px;height:28px;flex-shrink:0"></span><div style="flex:1"><span class="sk-b" style="width:70%;height:13px"></span><span style="height:5px"></span><span class="sk-b" style="width:45%;height:11px"></span></div></div><div class="col-wr"><span class="sk-b" style="width:40%;height:13px"></span><span style="height:7px"></span><span class="sk-b" style="width:100%;height:4px"></span></div></div></div></div>
       </div>
     </div>
+  </section>
+
+  <section class="historial-temporada">
+    <div>
+      <div class="section-title"><span class="bar"></span><h2>Historial Individual</h2><span class="aside" id="history-who"></span></div>
+      <div class="history-panel" id="history-panel">
+        <p class="empty">Haz clic en la fila de un jugador para ver su historial reciente.</p>
+      </div>
+    </div>
+    <div>
+      <div class="section-title"><span class="bar"></span><h2>Temporada</h2></div>
+      <section id="rey-temporada-section" style="display:none;">
+        <div id="rey-temporada"></div>
+      </section>
+      <div class="countdown-grid" id="countdown-grid"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="bar"></span><h2>Destacados de la Semana</h2></div>
+    <div class="sk-stack">
+      <div class="cards-grid" id="destacados-semana"></div>
+      <div class="cards-grid sk-destacados sk" aria-hidden="true"><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div><div class="info-card"><div style="flex:1;min-width:0"><span class="sk-b" style="width:45%;height:10px"></span><span style="height:7px"></span><span class="sk-b" style="width:70%;height:14px"></span><span style="height:7px"></span><span class="sk-b" style="width:55%;height:10px"></span></div></div></div>
+    </div>
+    <p class="sin-duenyo" id="sin-duenyo" hidden></p>
+  </section>
+
+  <section>
+    <div class="section-title"><span class="bar"></span><h2>Historial de Logros</h2></div>
+    <div class="logros-panel" id="logros"></div>
   </section>
 
   <footer>
@@ -203,160 +454,841 @@
 <script src="assets/esqueletos.js"></script>
 <script type="module">
 import { createSupabase } from './assets/supabase.js';
+import { getDDragonVersion, esc, emblemUrl } from './assets/lol-data.js';
 import { createNavMenu } from './assets/nav-menu.js';
-import { getDDragonVersion, champKey, TIER_LABEL, emblemUrl, esc, roleLabel } from './assets/lol-data.js';
+import { renderMatchOfMonth } from './assets/partida-del-mes.js';
 import { icono } from './assets/iconos.js';
-
 createNavMenu({ current: 'ranking' });
+
 const supabase = createSupabase();
-const $ = (id) => document.getElementById(id);
 
-const DIVISIONLESS = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const TIER_ORDER = ['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'];
+const TIER_LABEL = {IRON:'Hierro',BRONZE:'Bronce',SILVER:'Plata',GOLD:'Oro',PLATINUM:'Platino',EMERALD:'Esmeralda',DIAMOND:'Diamante',MASTER:'Maestro',GRANDMASTER:'Gran Maestro',CHALLENGER:'Aspirante'};
+const BADGE_META = {
+  top_asesino:{icono:'espadas',label:'Top Asesino',empty:'Sin partidas registradas todavía.'},
+  top_observador:{icono:'ojo',label:'Top Observador',empty:'Sin partidas registradas todavía.'},
+  sin_rendirse:{icono:'mando',label:'Sin Rendirse',empty:'Nadie ha jugado 3 o más partidas hoy todavía.'},
+  otp_del_torneo:{icono:'diana',label:'OTP del Torneo',empty:'Nadie ha jugado esta semana todavía.'},
+  escalador:{icono:'sube',label:'El Escalador',empty:'Nadie ha subido de LP esta semana todavía.'},
+  horas_en_la_grieta:{icono:'reloj',label:'Horas en la Grieta',empty:'Nadie ha jugado esta semana todavía.'},
+  agresivo:{icono:'gota',label:'Agresivo',empty:'Nadie ha conseguido primera sangre esta semana.'},
+  kda_player:{icono:'barras',label:'KDA Player',empty:'Sin partidas suficientes esta semana.'},
+  pentakills:{icono:'calavera',label:'Pentakills',empty:'Nadie ha conseguido una pentakill esta semana.'},
+  tortuga:{icono:'caparazon',label:'El Tortuga',empty:'Nadie ha jugado esta semana aún.'},
+  asistente:{icono:'manos',label:'El Asistente',empty:'Sin datos de asistencias aún.'},
+  duo_dinamico:{icono:'mando',label:'Dúo Dinámico',empty:'Nadie ha jugado en dúo esta semana.'},
+  farmeador:{icono:'espiga',label:'El Farmeador',empty:'Sin partidas suficientes esta semana.'},
+  defensor:{icono:'escudo',label:'El Defensor',empty:'Sin partidas suficientes esta semana.'},
+  ladron:{icono:'mano',label:'El Ladrón',empty:'Nadie ha robado un objetivo esta semana.'},
+  destructor:{icono:'explosion',label:'El Destructor',empty:'Nadie ha destruido una estructura esta semana.'},
+  stop:{icono:'alto',label:'Stop',empty:'Nadie ha inmovilizado a un enemigo esta semana.'},
+  champion_pool:{icono:'capas',label:'Maestro del Champion Pool',empty:'Nadie ha ganado esta semana todavía.'},
+};
+// Ícono (assets/iconos.js) + color de cada tipo de evento del Historial de Logros.
+const EVENT_META = {
+  badge_semanal:['medalla','#FFC86B'], badge_reciente:['medalla','#FFC86B'], record_lp:['sube','#3DFFD2'],
+  adelantamiento:['fuego','#FFB547'], rey_temporada:['corona','#FFB547'], primera_victoria_dia:['amanecer','#FFC86B'],
+  posible_egida:['assets/Aegis_of_Valor_icon.svg','#A7D3CF'], logro_partida:['espadas','#3DFFD2'],
+  rivalidad:['espadas','#FF8FA6'],
+};
+
+const ddragonVersion = await getDDragonVersion('15.19.1');
+
+// Riot manda "FiddleSticks" (S mayúscula) en championName, pero el
+// archivo real en Data Dragon es "Fiddlesticks.png" (s minúscula) — el
+// sitio viejo ya tenía este fix (CHAMPION_ID_OVERRIDES/champKey), acá
+// faltaba y rompía el ícono en toda partida de Fiddlesticks.
+const CHAMPION_ID_OVERRIDES = { FiddleSticks: 'Fiddlesticks' };
+const champKey = (name) => { const clean = (name || '').trim(); return CHAMPION_ID_OVERRIDES[clean] || clean; };
+const champIconUrl = (champion) => `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champKey(champion)}.png`;
+// Splash "loading screen" — mismo formato/URL que ya usaba el sitio viejo
+// (OLD/index.html: PODIUM_SPLASH), sin versión de parche en la ruta.
+const splashUrl = (champion, skin) => `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${champKey(champion)}_${skin ?? 0}.jpg`;
+const profileIconUrl = (iconId) => iconId ? `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${iconId}.png` : null;
+// Servidor de cada cuenta (se muestra solo si el grupo tiene cuentas de más de uno).
 const SERVIDORES = { la1: 'LAN', la2: 'LAS', na1: 'NA', br1: 'BR', euw1: 'EUW', eun1: 'EUNE', tr1: 'TR', ru: 'RU', kr: 'KR', jp1: 'JP', oc1: 'OCE', me1: 'ME' };
-const ROL_ES = { TOP: 'Top', JUNGLE: 'Jungla', MID: 'Mid', ADC: 'ADC', SUPPORT: 'Soporte' };
-const CADA_MS = 60_000;
+let variosServidores = false;
+const servidorHtml = (p) => variosServidores && p?.plataforma ? `<span class="servidor">${SERVIDORES[p.plataforma] ?? esc(p.plataforma.toUpperCase())}</span>` : '';
+const initials = (name) => (name || '?').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase();
+const formatDuration = (seconds) => seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : null;
+// Fallback de imágenes rotas — igual que hacía el sitio viejo
+// (AVATAR_ONERROR + onerror="this.style.visibility='hidden'"): si un
+// ícono de invocador todavía no existe en Data Dragon (recién salió),
+// cae a uno clásico; si un campeón/hechizo/runa/emblema no carga, se
+// oculta en vez de mostrar el ícono roto.
 
-const version = await getDDragonVersion('15.24.1');
-const iconoUrl = (id) => `https://ddragon.leagueoflegends.com/cdn/${version}/img/profileicon/${id || 1}.png`;
-const campeonUrl = (c) => `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${champKey(c)}.png`;
-const splashUrl = (c, skin) => `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${champKey(c)}_${skin ?? 0}.jpg`;
-const servidor = (p) => SERVIDORES[p] ?? String(p ?? '').toUpperCase();
-const textoRango = (j) => j.tier ? `${TIER_LABEL[j.tier] ?? j.tier}${DIVISIONLESS.includes(j.tier) ? '' : ' ' + (j.division ?? '')}` : 'Sin rango';
-const winrate = (j) => (j.wins + j.losses) > 0 ? Math.round(j.wins / (j.wins + j.losses) * 100) : null;
-const OCULTAR = "this.style.visibility='hidden'";
+const AVATAR_ONERROR = `this.onerror=null;this.src='${profileIconUrl(1)}';`;
+const HIDE_ONERROR = `this.style.visibility='hidden';`;
+// El orden real ya lo calcula el backend (rank_snapshots.elo_score), que sí
+// tiene en cuenta la división — no se recalcula acá para no repetir mal la
+// lógica (esto es justo lo que se rompió: comparar solo tier+LP ignoraba
+// la división y ponía Oro III por encima de Oro II con más LP).
+const timeAgo = (iso) => {
+  const diffMin = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (diffMin < 60) return `hace ${diffMin}min`;
+  const diffH = Math.round(diffMin / 60);
+  if (diffH < 24) return `hace ${diffH}h`;
+  return `hace ${Math.round(diffH / 24)}d`;
+};
 
-function haceCuanto(iso) {
-  if (!iso) return null;
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return `hace ${Math.round(s)} s`;
-  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
-  const d = Math.round(s / 86400);
-  return `hace ${d} día${d === 1 ? '' : 's'}`;
+// ── Historial Individual — catálogos de hechizos/runas de DDragon,
+// se cargan una sola vez y quedan cacheados para toda la sesión.
+let selectedPlayerId = null;
+let nameById = new Map();
+let playersById = new Map();
+// Indicador de "en vivo" del header — se pisa cada vez que refresh()
+// termina de traer datos de Supabase, igual que hacía el sitio viejo.
+let lastUpdate = null;
+function tickLiveIndicator() {
+  const el = document.getElementById('live-indicator-text');
+  if (!el) return;
+  if (!lastUpdate) { el.textContent = 'Cargando…'; return; }
+  const secs = Math.floor((Date.now() - lastUpdate) / 1000);
+  if (secs < 5) el.textContent = 'Sonar · ahora';
+  else if (secs < 60) el.textContent = `Sonar · hace ${secs} s`;
+  else el.textContent = `Sonar · hace ${Math.floor(secs / 60)} min`;
+}
+const summonerSpellById = {};
+const runeIconById = {};
+let matchCatalogsPromise = null;
+function loadMatchCatalogs() {
+  if (matchCatalogsPromise) return matchCatalogsPromise;
+  matchCatalogsPromise = Promise.all([
+    fetch(`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/data/es_ES/summoner.json`).then(r => r.json()),
+    fetch(`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/data/es_ES/runesReforged.json`).then(r => r.json()),
+  ]).then(([summonerData, runesData]) => {
+    Object.values(summonerData.data ?? {}).forEach(s => { summonerSpellById[Number(s.key)] = s.image.full; });
+    (runesData ?? []).forEach(style => {
+      runeIconById[style.id] = style.icon;
+      (style.slots ?? []).forEach(slot => (slot.runes ?? []).forEach(r => { runeIconById[r.id] = r.icon; }));
+    });
+  }).catch(e => console.warn('catálogos de hechizos/runas fallaron', e));
+  return matchCatalogsPromise;
+}
+const spellIconUrl = (id) => summonerSpellById[id] ? `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/spell/${summonerSpellById[id]}` : null;
+const runeIconUrl = (perkId) => runeIconById[perkId] ? `https://ddragon.leagueoflegends.com/cdn/img/${runeIconById[perkId]}` : null;
+
+// ── Historial reciente de TODOS los jugadores — se trae una sola vez
+// por refresh() (no una consulta por click), y queda cacheado en memoria.
+// Así cambiar de jugador en "Historial Individual" es instantáneo, y
+// además alimenta el cálculo de racha 🔥/❄️ de la fila del ranking.
+let historyByPlayer = new Map();   // player_id -> hasta 10 partidas recientes de SoloQ, más nuevas primero
+let companionsByMatch = new Map(); // match_id -> [{team, player_id}, ...]
+
+async function loadAllHistories(playerIds) {
+  if (!playerIds.length) { historyByPlayer = new Map(); companionsByMatch = new Map(); return; }
+
+  // 1) Las partidas de SoloQ más recientes, ordenadas por fecha EN LA TABLA
+  //    matches (ordenar por una tabla enlazada desde match_participants solo
+  //    ordena el dato enlazado, no la lista: por eso antes se perdían
+  //    partidas nuevas). 2) Sus participantes del grupo, en tandas.
+  const { data: recientes } = await supabase
+    .from('matches')
+    .select('match_id, duration_seconds, ended_at, queue_id')
+    .eq('queue_id', 420)
+    .order('ended_at', { ascending: false })
+    .limit(500);
+  const matchById = new Map((recientes ?? []).map(m => [m.match_id, m]));
+  const ids = [...matchById.keys()];
+  const tandas = [];
+  for (let i = 0; i < ids.length; i += 100) tandas.push(ids.slice(i, i + 100));
+  const participaciones = (await Promise.all(tandas.map(t => supabase.from('match_participants').select('*').in('match_id', t))))
+    .flatMap(r => r.data ?? []);
+  participaciones.forEach(m => { m.matches = matchById.get(m.match_id); });
+  participaciones.sort((x, y) => new Date(y.matches.ended_at) - new Date(x.matches.ended_at));
+
+  historyByPlayer = new Map();
+  participaciones.filter(m => playerIds.includes(m.player_id)).forEach(m => {
+    const list = historyByPlayer.get(m.player_id) ?? [];
+    if (list.length < 10) list.push(m);
+    historyByPlayer.set(m.player_id, list);
+  });
+
+  const companeros = participaciones;
+  companionsByMatch = new Map();
+  (companeros ?? []).forEach(c => {
+    const list = companionsByMatch.get(c.match_id) ?? [];
+    list.push(c);
+    companionsByMatch.set(c.match_id, list);
+  });
 }
 
-// Racha: 3+ seguidas iguales al principio de las últimas 5 → Frenesí (fuego) o Marea baja (hielo).
-function racha(ultimas) {
-  const primera = ultimas[0];
-  if (!primera) return '';
-  let n = 0;
-  while (ultimas[n] === primera) n++;
-  if (n < 3) return '';
-  return primera === 'V'
-    ? `<span class="racha fuego" title="Frenesí: ${n} victorias seguidas">${icono('fuego', { size: 15 })}${n}</span>`
-    : `<span class="racha hielo" title="Marea baja: ${n} derrotas seguidas">${icono('copo', { size: 15 })}${n}</span>`;
+// Racha de 3+ victorias o derrotas seguidas, contando desde la partida
+// más reciente hacia atrás — mismo criterio que usaba el sitio viejo.
+function getStreakType(id) {
+  const games = historyByPlayer.get(id) ?? [];
+  if (games.length < 3) return null;
+  const primero = games[0].win;
+  let racha = 0;
+  for (const g of games) { if (g.win === primero) racha++; else break; }
+  return racha >= 3 ? (primero ? 'fire' : 'ice') : null;
+}
+// Cuántas seguidas lleva (mismo sentido que la última partida).
+function getStreakCount(id) {
+  const games = historyByPlayer.get(id) ?? [];
+  if (!games.length) return 0;
+  let racha = 0;
+  for (const g of games) { if (g.win === games[0].win) racha++; else break; }
+  return racha;
 }
 
-let jugadores = [];
-let filtro = 'todos';
-
-function ordenados() {
-  return jugadores
-    .filter((j) => filtro === 'todos' || j.plataforma === filtro)
-    .sort((a, b) => (b.elo_score ?? -1) - (a.elo_score ?? -1) || a.riot_game_name.localeCompare(b.riot_game_name));
+// Cambiar de jugador seleccionado ya no consulta la red — solo lee
+// del Map que ya está en memoria y redibuja al instante.
+function selectPlayer(id) {
+  selectedPlayerId = id;
+  renderRanking();
+  renderHistoryPanel(id);
 }
 
-function pintarPodio(lista, primeraVez) {
-  const top = lista.filter((j) => j.tier).slice(0, 3);
-  const orden = [top[1], top[0], top[2]];
-  const clase = ['rank2', 'rank1', 'rank3'];
-  const puesto = [2, 1, 3];
-  $('podio').innerHTML = orden.map((j, i) => {
-    if (!j) return '<div class="podium-card" aria-hidden="true" style="visibility:hidden"></div>';
-    const fondo = j.favorite_champion
-      ? `<div class="podium-splash" style="background-image:url('${splashUrl(j.favorite_champion, j.favorite_skin)}')"></div><div class="podium-scrim"></div>` : '';
-    const corona = puesto[i] === 1 ? `<div class="podium-crown">${icono('corona', { size: 40 })}</div>` : '';
-    return `<div class="podium-card ${clase[i]}${primeraVez ? ' entra' : ''}" style="--i:${puesto[i] - 1}">
-      ${fondo}${corona}
-      <div class="podium-chip">#${puesto[i]}</div>
-      <div class="podium-avatar"><img src="${iconoUrl(j.icon_id)}" alt="" onerror="${OCULTAR}"></div>
-      <div class="podium-name">${esc(j.riot_game_name)}</div>
-      <div class="podium-meta">#${esc(j.riot_tag_line)} · ${servidor(j.plataforma)}</div>
-      <div class="podium-lp">${j.lp ?? 0} LP</div>
-      <div class="podium-tier"><img class="rank-emblem" src="${emblemUrl(j.tier)}" alt="" onerror="${OCULTAR}">${esc(textoRango(j))}</div>
-    </div>`;
-  }).join('');
-}
+// Nombres de rol oficiales del sitio: TOP / JUNGLE / MID / ADC / SUPPORT.
+// Acepta tanto los códigos de Riot (MIDDLE, BOTTOM, UTILITY) como los
+// nombres viejos guardados en players.primary_role (Jungla, Support…).
+const ROLE_NORMALIZE = {
+  TOP: 'TOP', JUNGLE: 'JUNGLE', JUNGLA: 'JUNGLE', MIDDLE: 'MID', MID: 'MID',
+  BOTTOM: 'ADC', ADC: 'ADC', UTILITY: 'SUPPORT', SUPPORT: 'SUPPORT',
+};
+const roleLabel = (r) => r ? (ROLE_NORMALIZE[String(r).trim().toUpperCase()] ?? String(r).toUpperCase()) : null;
 
-function estado(j) {
-  if (j.en_partida) {
-    const campeon = j.campeon_en_partida && j.campeon_en_partida !== 'Desconocido'
-      ? `<img src="${campeonUrl(j.campeon_en_partida)}" alt="" title="${esc(j.campeon_en_partida)}" onerror="${OCULTAR}">` : '';
-    return `<span class="en-partida"><span class="punto"></span>${campeon}En partida</span>`;
-  }
-  const ultima = haceCuanto(j.ultima_partida);
-  return ultima ? `Jugó ${ultima}` : 'Sin partidas recientes';
-}
+function renderHistoryPanel(id) {
+  const panel = document.getElementById('history-panel');
+  const participaciones = (historyByPlayer.get(id) ?? []).slice(0, 5);
 
-function pintarRanking(lista) {
-  if (!lista.length) {
-    $('ranking').innerHTML = '<div class="vacio-txt">Todavía no hay jugadores en el ranking.</div>';
+  if (participaciones.length === 0) {
+    const nombre = nameById.get(id) ?? 'Este jugador';
+    panel.innerHTML = `<p class="empty">${esc(nombre)} todavía no tiene partidas de SoloQ registradas.</p>`;
     return;
   }
-  $('ranking').innerHTML = lista.map((j, i) => {
-    const pos = i + 1;
-    const wr = winrate(j);
-    const ultimas = Array.from({ length: 5 }, (_, k) => j.ultimas?.[k]);
-    const cuadros = ultimas.map((r) => r === 'V' ? '<i class="v" title="Victoria"></i>' : r === 'D' ? '<i class="d" title="Derrota"></i>' : '<i class="vacio"></i>').join('');
-    const rol = ROL_ES[roleLabel(j.primary_role)] ?? null;
-    return `<div class="rank-row">
-      <div class="col-pos ${pos <= 3 && j.tier ? 'pos-' + pos : ''}">${j.tier ? pos : '–'}</div>
-      <div class="col-avatar"><img src="${iconoUrl(j.icon_id)}" alt="" onerror="${OCULTAR}"></div>
-      <div class="col-name">
-        <div class="nombre">${esc(j.riot_game_name)} <span class="tag">#${esc(j.riot_tag_line)}</span></div>
-        <span class="servidor">${servidor(j.plataforma)}</span>
+
+  const matchesHtml = participaciones.map(m => {
+    const duoNames = (companionsByMatch.get(m.match_id) ?? [])
+      .filter(c => c.team === m.team && c.player_id !== id && nameById.has(c.player_id))
+      .map(c => nameById.get(c.player_id));
+
+    const spellsHtml = (m.summoner_spells ?? [])
+      .map(sid => { const url = spellIconUrl(sid); return url ? `<img loading="lazy" decoding="async" src="${url}" alt="" onerror="${HIDE_ONERROR}">` : ''; })
+      .join('');
+
+    const keystoneUrl = runeIconUrl(m.keystone_perk);
+    const secundariaUrl = runeIconUrl(m.secondary_style);
+    const runesHtml = (keystoneUrl || secundariaUrl) ? `
+      <span class="match-runes">
+        ${keystoneUrl ? `<img loading="lazy" decoding="async" src="${keystoneUrl}" alt="" onerror="${HIDE_ONERROR}">` : ''}
+        ${secundariaUrl ? `<img loading="lazy" decoding="async" src="${secundariaUrl}" alt="" onerror="${HIDE_ONERROR}">` : ''}
+      </span>` : '';
+
+    // Remake = partida terminada en menos de 5 minutos (misma convención que el sitio viejo).
+    const resultado = !m.win && m.matches.duration_seconds < 300 ? 'remake' : (m.win ? 'victoria' : 'derrota');
+    const kda = `${m.kills ?? 0}/${m.deaths ?? 0}/${m.assists ?? 0}`;
+    const egidaHtml = m.extra_stats?.posible_egida
+      ? `<span class="egida-tag" title="Ganaste bastante más LP de lo normal en esta partida — probablemente Égida de Valor (LP doble por autocompletado). Es una estimación, Riot no lo confirma directamente."><img loading="lazy" decoding="async" src="assets/Aegis_of_Valor_icon.svg" alt="">Égida de Valor</span>`
+      : '';
+    // ¿Autofill? — jugó un rol distinto a su rol principal (Riot no lo confirma).
+    const rolPrincipal = roleLabel(playersById.get(id)?.primary_role);
+    const rolPartida = roleLabel(m.role);
+    const autofillHtml = resultado !== 'remake' && rolPartida && rolPrincipal && rolPartida !== rolPrincipal
+      ? `<span class="autofill-tag" title="Jugó ${rolPartida} y su rol principal es ${rolPrincipal}. Pudo haber sido autofill — es una estimación, Riot no lo confirma.">¿Autofill?</span>`
+      : '';
+
+    return `
+      <div class="match">
+        <span class="match-icons">
+          <img loading="lazy" decoding="async" class="champ-icon" src="${champIconUrl(m.champion)}" alt="" onerror="${HIDE_ONERROR}">
+          ${spellsHtml ? `<span class="match-spells">${spellsHtml}</span>` : ''}
+          ${runesHtml}
+        </span>
+        <span>
+          <div class="match-champ">${m.champion}</div>
+          <div class="match-kda">${kda} KDA</div>
+          ${duoNames.length ? `<div class="match-duo">${icono('mando', { size: 13 })} Dúo con ${duoNames.join(', ')}</div>` : ''}
+        </span>
+        <span class="match-result-block">
+          <span class="result-chip ${resultado}">${resultado === 'victoria' ? 'Victoria' : resultado === 'remake' ? 'Remake' : 'Derrota'}</span>
+          ${(m.lp_change ?? null) !== null
+            ? `<span class="lp-change ${m.lp_change >= 0 ? 'win' : 'loss'}">${m.lp_change >= 0 ? '+' : ''}${m.lp_change} LP</span>`
+            : (formatDuration(m.matches.duration_seconds) ? `<span class="lp-change" style="color:var(--text-faint);font-weight:600;">${formatDuration(m.matches.duration_seconds)}</span>` : '')}
+          ${autofillHtml}
+          ${egidaHtml}
+        </span>
+      </div>`;
+  }).join('');
+
+  panel.innerHTML = `<div class="matches">${matchesHtml}</div>`;
+  const who = document.getElementById('history-who');
+  if (who) who.textContent = `${nameById.get(id) ?? ''} · últimas ${participaciones.length} de SoloQ`;
+}
+
+// ── Filtro de elo: se arma una sola vez ──────────────────────────
+const filterSelect = document.getElementById('elo-filter');
+TIER_ORDER.slice().reverse().forEach(t => {
+  const opt = document.createElement('option');
+  opt.value = t; opt.textContent = TIER_LABEL[t];
+  filterSelect.appendChild(opt);
+});
+
+let roster = [];
+// Últimos valores mostrados por jugador — para saber si un dato cambió
+// y animarlo con el barrido, y para no redibujar filas que no cambiaron.
+let rowSweepFields = new Map();
+let podiumSweepFields = new Map();
+
+// Arma el HTML de una fila del ranking y calcula su "firma" (todo lo que
+// se ve). Si la firma es igual a la de la fila que ya está en el DOM, esa
+// fila ni se toca — así una fila cambiando no hace parpadear a las demás.
+function buildRow(p, idx) {
+  const streakType = getStreakType(p.id); // 'fire' | 'ice' | null
+  const streakTitle = streakType === 'fire' ? 'Frenesí: racha de victorias' : streakType === 'ice' ? 'Marea baja: racha de derrotas' : '';
+  const streakN = streakType ? getStreakCount(p.id) : 0;
+  // Racha + últimas 5 de SoloQ (cuadritos azul = victoria, rojo = derrota).
+  const ultimas = (historyByPlayer.get(p.id) ?? []).slice(0, 5);
+  const ultimasKey = ultimas.map(g => g.win ? 'w' : 'l').join('');
+  const rachaHtml = streakType
+    ? `<span class="racha ${streakType}" title="${streakTitle}">${icono(streakType === 'fire' ? 'fuego' : 'copo', { size: 15 })}${streakType === 'fire' ? '+' : '−'}${streakN}</span>`
+    : '<span class="racha"></span>';
+  const formaHtml = `${rachaHtml}<div class="ultimas" title="Últimas ${ultimas.length} de SoloQ">${[...ultimasKey].map(c => `<i class="${c}"></i>`).join('')}</div>`;
+  // LP ganados/perdidos en esas últimas 5.
+  const conLp = ultimas.filter(g => g.lp_change != null);
+  const lpDelta = conLp.length ? conLp.reduce((t, g) => t + g.lp_change, 0) : null;
+  const lpDeltaHtml = lpDelta ? `<span class="lp-delta ${lpDelta > 0 ? 'up' : 'down'}" title="LP en sus últimas ${conLp.length}">${lpDelta > 0 ? '▲' : '▼'} ${Math.abs(lpDelta)}</span>` : '';
+  const enPartida = p.live?.in_game;
+  const duoCon = p.live?.duo_con ?? [];
+  const wr = p.rank && (p.rank.wins + p.rank.losses) > 0 ? Math.round(p.rank.wins / (p.rank.wins + p.rank.losses) * 100) : null;
+
+  // #1 con corona dibujada; #2 y #3 con su número en plata/bronce.
+  const posClass = idx === 0 ? 'pos-1' : idx === 1 ? 'pos-2' : idx === 2 ? 'pos-3' : '';
+  const posContent = idx === 0 ? icono('corona', { size: 20, color: '#FFB547', title: 'Primer lugar' }) : (idx + 1);
+
+  const iconUrl = profileIconUrl(p.icon_id);
+  const avatarHtml = iconUrl ? `<img loading="lazy" decoding="async" src="${iconUrl}" alt="" onerror="${AVATAR_ONERROR}">` : initials(p.riot_game_name);
+  const tierText = p.rank ? (TIER_LABEL[p.rank.tier] ?? p.rank.tier) + ' ' + (p.rank.division ?? '') : 'Unranked';
+  const lpText = `${p.rank?.lp ?? 0} LP`;
+
+  const row = document.createElement('div');
+  row.dataset.playerId = p.id;
+  row.className = `rank-row ${p.id === selectedPlayerId ? 'active' : ''} ${streakType ? 'streak-' + streakType : ''}`;
+  row.addEventListener('click', () => selectPlayer(p.id));
+  row.innerHTML = `
+    <div class="row-content">
+      <div class="col-pos ${posClass}">${posContent}</div>
+      <div class="col-avatar"><div class="avatar-circle">${avatarHtml}</div></div>
+      <div class="col-name"><span class="nombre" title="${esc(p.riot_game_name)}#${esc(p.riot_tag_line ?? '')}">${esc(p.riot_game_name)}</span>${servidorHtml(p)}</div>
+      <div class="col-forma">${formaHtml}</div>
+      <div class="col-estado">
+        <span class="status-chip ${enPartida ? 'in-game' : 'offline'}" ${enPartida && p.live.champion ? `title="Jugando ${esc(p.live.champion)}"` : ''}>${enPartida ? 'En partida' : 'Desconectado'}</span>
+        ${enPartida && duoCon.length ? `<span class="duo-tag" title="Dúo con ${esc(duoCon.join(', '))}">${icono('mando', { size: 13 })} con ${esc(duoCon.join(', '))}</span>` : ''}
       </div>
-      <div class="col-forma"><div class="ultimas" aria-label="Últimas 5 de SoloQ">${cuadros}</div>${racha(j.ultimas ?? [])}</div>
-      <div class="col-estado">${estado(j)}</div>
-      <div class="col-role">${rol ? `<span class="role-pill">${rol}</span>` : ''}</div>
-      <div class="col-rank"><img class="rank-emblem" src="${emblemUrl(j.tier)}" alt="" onerror="${OCULTAR}"><div><div class="tier">${esc(textoRango(j))}</div><div class="lp">${j.tier ? `${j.lp ?? 0} LP` : ''}</div></div></div>
-      <div class="col-wr">${wr === null ? '<div class="wr-pct">—</div>' : `<div class="wr-pct">${wr}% <small>${j.wins}V ${j.losses}D</small></div><div class="wr-bar"><div class="wr-fill" style="width:${wr}%"></div></div>`}</div>
+      <div class="col-role">${p.primary_role ? `<span class="role-pill">${roleLabel(p.primary_role)}</span>` : '<span class="role-head">—</span>'}</div>
+      <div class="col-rank">
+        <img loading="lazy" decoding="async" class="rank-emblem" src="${emblemUrl(p.rank?.tier)}" alt="" onerror="${HIDE_ONERROR}">
+        <div class="tier-lp"><div class="tier">${tierText}</div><div class="lp">${lpText}${lpDeltaHtml}</div></div>
+      </div>
+      <div class="col-wr">
+        ${wr !== null ? `<div class="wr-pct">${wr}%</div><div class="wr-bar"><div class="wr-fill" style="width:${wr}%"></div></div>` : ''}
+      </div>
     </div>`;
-  }).join('');
+
+  row.dataset.signature = JSON.stringify([
+    p.id === selectedPlayerId, streakType, streakN, ultimasKey, lpDelta, posContent,
+    avatarHtml, enPartida, p.live?.champion, duoCon, roleLabel(p.primary_role), tierText, lpText, wr, variosServidores,
+  ]);
+  // Barrido — si el LP, el rango o el winrate cambiaron desde el último
+  // render de este jugador, se resalta solo ese dato puntual.
+  const prev = rowSweepFields.get(p.id);
+  if (prev) {
+    if (prev.lpText !== lpText) row.querySelector('.lp')?.classList.add('value-changed');
+    if (prev.tierText !== tierText) row.querySelector('.tier')?.classList.add('value-changed');
+    if (wr !== null && prev.wr !== wr) row.querySelector('.wr-pct')?.classList.add('value-changed');
+  }
+  rowSweepFields.set(p.id, { lpText, tierText, wr });
+
+  return row;
 }
 
-function pintarServidores() {
-  const usados = [...new Set(jugadores.map((j) => j.plataforma))];
-  const caja = $('servidores');
-  caja.hidden = usados.length < 2;
-  if (caja.hidden) { filtro = 'todos'; return; }
-  caja.innerHTML = ['todos', ...usados].map((s) =>
-    `<button class="chip" type="button" data-s="${s}" aria-pressed="${filtro === s}">${s === 'todos' ? 'Todos' : servidor(s)}</button>`).join('');
-  caja.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { filtro = b.dataset.s; pintar(false); }));
-}
+function renderRanking() {
+  const filtro = filterSelect.value;
+  const listEl = document.getElementById('ranking-list');
+  const visible = roster.filter(p => filtro === 'ALL' || (p.rank?.tier ?? '').toUpperCase() === filtro);
 
-let sonar = null;
-function pintarSonar() {
-  const txt = haceCuanto(sonar);
-  $('sonar-txt').textContent = txt ? `Sonar · ${txt}` : 'Sin datos';
-  $('sonar').classList.toggle('viejo', !sonar || Date.now() - new Date(sonar).getTime() > 10 * 60_000);
-}
+  const existingIds = Array.from(listEl.children).map(el => el.dataset.playerId);
+  const visibleIds = visible.map(p => p.id);
+  const sameSet = existingIds.length === visibleIds.length && existingIds.every((id, i) => id === visibleIds[i]);
 
-function pintar(primeraVez) {
-  const lista = ordenados();
-  pintarServidores();
-  pintarPodio(lista, primeraVez);
-  pintarRanking(lista);
-}
-
-let primera = true;
-async function cargar() {
-  const { data, error } = await supabase.rpc('ranking_publico');
-  if (error) {
-    if (primera) $('ranking').innerHTML = '<div class="vacio-txt">No se pudo cargar el ranking. Prueba de nuevo en un rato.</div>';
-    console.error('ranking_publico', error);
+  if (!sameSet) {
+    // Cambió el filtro, o cambió el orden/quién está en el top — no hay
+    // forma barata de parchear eso, se reconstruye la lista completa.
+    // Si son los mismos jugadores en otro orden (alguien subió o bajó en vivo),
+    // cada fila se desliza desde donde estaba hasta su nuevo puesto (técnica FLIP).
+    const reordena = existingIds.length === visibleIds.length && visibleIds.every(id => existingIds.includes(id));
+    const antes = reordena ? new Map(Array.from(listEl.children, el => [el.dataset.playerId, el.getBoundingClientRect().top])) : null;
+    listEl.innerHTML = '';
+    visible.forEach((p, idx) => listEl.appendChild(buildRow(p, idx)));
+    if (antes && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const el of listEl.children) {
+        const dy = antes.get(el.dataset.playerId) - el.getBoundingClientRect().top;
+        if (Math.abs(dy) < 1) continue;
+        el.style.zIndex = dy > 0 ? '3' : '2'; // la que sube pasa por encima de la que baja
+        el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }],
+          { duration: 420, easing: 'cubic-bezier(.77,0,.175,1)' }).finished.then(() => { el.style.zIndex = ''; }, () => {});
+      }
+    }
     return;
   }
-  jugadores = data ?? [];
-  sonar = jugadores[0]?.sonar ?? null;
-  pintar(primera);
-  pintarSonar();
-  primera = false;
+
+  // Mismo set y mismo orden que ya está en pantalla: cada fila se compara
+  // contra su versión anterior, y solo se reemplaza (y anima) la que
+  // realmente cambió — el resto ni se toca, cero parpadeo.
+  visible.forEach((p, idx) => {
+    const existing = listEl.children[idx];
+    const fresh = buildRow(p, idx);
+    if (existing.dataset.signature !== fresh.dataset.signature) {
+      existing.replaceWith(fresh);
+    }
+  });
+}
+filterSelect.addEventListener('change', renderRanking);
+
+function renderBadgeCard(container, categoria, badgeByCategory, nameById, { soloConDueno = false } = {}) {
+  const meta = BADGE_META[categoria];
+  if (!meta) return false;
+  const b = badgeByCategory.get(categoria);
+  if (!b && soloConDueno) return false;
+  const div = document.createElement('div');
+  div.className = 'info-card';
+  if (b) {
+    // Empate inclusivo (issue 4 de KNOWN_ISSUES2.md): si varios
+    // jugadores llegaron al mismo máximo, se listan todos los nombres
+    // unidos con " & " — igual que namesJoined() del sitio viejo.
+    const ids = (b.player_ids && b.player_ids.length) ? b.player_ids : [b.player_id];
+    const nombres = esc(ids.map(id => nameById.get(id) ?? '?').join(' & '));
+    const champHtml = b.champion
+      ? `<img loading="lazy" decoding="async" class="badge-champ-icon" src="${champIconUrl(b.champion)}" alt="${esc(b.champion)}" onerror="${HIDE_ONERROR}">` : '';
+    div.innerHTML = `
+      <div class="ico">${icono(meta.icono, { size: 20, color: '#3DFFD2' })}</div>
+      <div style="min-width:0;">
+        <div class="info-label">${meta.label}</div>
+        <div class="info-player">${nombres}</div>
+        <div class="info-detail">${champHtml}<span>${esc(b.detail)}</span></div>
+      </div>`;
+  } else {
+    div.innerHTML = `
+      <div class="ico">${icono(meta.icono, { size: 20, color: '#7FAFAD' })}</div>
+      <div style="min-width:0;">
+        <div class="info-label">${meta.label}</div>
+        <div class="info-detail" style="color:var(--text-faint);font-weight:600;">${meta.empty ?? 'Sin datos todavía.'}</div>
+      </div>`;
+  }
+  container.appendChild(div);
+  return true;
 }
 
-await cargar();
-setInterval(cargar, CADA_MS);
-setInterval(pintarSonar, 5_000);
+// ── Carga + dibuja TODO — se vuelve a llamar cada vez que Realtime
+// avisa que algo cambió en las tablas suscritas (ver más abajo).
+// ── Datos de la portada, guardados por tabla. Cada aviso de Realtime
+// recarga SOLO la tabla que cambió y redibuja SOLO las secciones que
+// dependen de ella (antes cualquier cambio volvía a descargar y dibujar
+// toda la portada, incluidas 500 partidas).
+const state = { players: [], rankSnaps: [], liveStatus: [], weeklyBadges: [], events: [], firstWin: null };
+const loaders = {
+  core: async () => {
+    // Solo las columnas públicas (la web no tiene sesión: el resto no se puede leer).
+    state.players = (await supabase.from('players').select(
+      'id, riot_game_name, riot_tag_line, icon_id, plataforma, primary_role, favorite_champion, favorite_skin')).data ?? [];
+  },
+  // Vista rank_latest: solo el último rango de cada jugador (no 30 días de historial).
+  rank: async () => { state.rankSnaps = (await supabase.from('rank_latest').select('*').eq('queue_type', 'RANKED_SOLO_5x5')).data ?? []; },
+  live: async () => { state.liveStatus = (await supabase.from('live_status').select('*')).data ?? []; },
+  badges: async () => { state.weeklyBadges = (await supabase.from('weekly_badges').select('*')).data ?? []; },
+  events: async () => { state.events = (await supabase.from('events').select('*').in('type', Object.keys(EVENT_META)).order('occurred_at', { ascending: false }).limit(20)).data ?? []; },
+  firstWin: async () => { state.firstWin = (await supabase.from('daily_first_win_state').select('*').maybeSingle()).data ?? null; },
+  history: async () => { await Promise.all([loadMatchCatalogs(), loadAllHistories(state.players.map(p => p.id))]); },
+};
+
+// Qué secciones hay que redibujar según lo que se recargó.
+const ROSTER_KEYS = ['core', 'rank', 'live', 'history'];
+
+function buildRoster() {
+  const { players, liveStatus, rankSnaps } = state;
+  const liveByPlayer = new Map(liveStatus.map(l => [l.player_id, l]));
+  nameById = new Map(players.map(p => [p.id, p.riot_game_name]));
+  playersById = new Map(players.map(p => [p.id, p]));
+  variosServidores = new Set(players.map(p => p.plataforma)).size > 1;
+
+  // Dúo en vivo: si dos o más del roster están AHORA MISMO en la misma
+  // partida (mismo game_id) y del mismo equipo, se muestran como dúo
+  // en el chip de estado (igual que hacía el sitio viejo con
+  // liveStatus.duo_con — acá se calcula solo, live_status no trae ese
+  // campo armado, pero sí trae game_id y team, que alcanza).
+  const liveDuoByPlayer = new Map();
+  {
+    const byGame = new Map();
+    for (const l of liveStatus) {
+      if (!l.in_game || !l.game_id) continue;
+      const list = byGame.get(l.game_id) ?? [];
+      list.push(l);
+      byGame.set(l.game_id, list);
+    }
+    for (const list of byGame.values()) {
+      if (list.length < 2) continue;
+      for (const l of list) {
+        const companions = list
+          .filter(o => o.player_id !== l.player_id && (o.team == null || l.team == null || o.team === l.team))
+          .map(o => nameById.get(o.player_id))
+          .filter(Boolean);
+        if (companions.length) liveDuoByPlayer.set(l.player_id, companions);
+      }
+    }
+  }
+
+  const latestRankByPlayer = new Map(rankSnaps.map(r => [r.player_id, r]));
+
+  roster = players.map(p => ({
+    ...p,
+    live: { ...(liveByPlayer.get(p.id) ?? { in_game: false }), duo_con: liveDuoByPlayer.get(p.id) ?? [] },
+    rank: latestRankByPlayer.get(p.id) ?? null,
+  })).sort((a, b) => (b.rank?.elo_score ?? -1) - (a.rank?.elo_score ?? -1));
+}
+
+// LP del podio en la primera carga: sube de 0 a su valor mientras la tarjeta entra.
+function contarLp(el, retraso) {
+  const m = /^(\d+)( LP)$/.exec(el?.textContent ?? '');
+  if (!m || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const final = Number(m[1]);
+  el.textContent = `0${m[2]}`;
+  setTimeout(() => {
+    const t0 = performance.now(), dur = 900;
+    const paso = (t) => {
+      const k = Math.min((t - t0) / dur, 1);
+      el.textContent = `${Math.round(final * (1 - Math.pow(1 - k, 3)))}${m[2]}`; // ease-out: rápido al principio
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }, retraso);
+}
+let podioAnimado = false; // la entrada del podio solo se ve al cargar, no en cada actualización en vivo
+function renderPodium() {
+  // Podio (top 3)
+  const podiumEl = document.getElementById('podium');
+  podiumEl.innerHTML = '';
+  [1, 0, 2].forEach((idx) => { // #2, #1, #3 visualmente
+    const p = roster[idx];
+    if (!p) return;
+    const rankNum = idx + 1;
+    const div = document.createElement('div');
+    div.className = `podium-card ${rankNum === 1 ? 'rank1' : rankNum === 2 ? 'silver-ring' : 'bronze-ring'}`;
+    const entra = !podioAnimado;
+    if (entra) { div.classList.add('entra'); div.style.setProperty('--i', rankNum - 1); }
+    // Fondo del podio = SIEMPRE la skin elegida (favorite_champion/skin).
+    // El swap a campeón en vivo solo pasa en la fila del ranking, no aquí.
+    const champBg = p.favorite_champion;
+    const skinBg = p.favorite_skin ?? 0;
+    const splashHtml = champBg
+      ? `<div class="podium-splash" style="background-image:url('${splashUrl(champBg, skinBg)}')"></div><div class="podium-scrim"></div>`
+      : '';
+    // Avatar = ícono de invocador REAL (players.icon_id), no el campeón.
+    const iconUrl = profileIconUrl(p.icon_id);
+    const avatarHtml = iconUrl ? `<img loading="lazy" decoding="async" src="${iconUrl}" alt="" onerror="${AVATAR_ONERROR}">` : initials(p.riot_game_name);
+    const medalIcon = rankNum === 1 ? icono('corona', { size: 44, color: '#FFB547', title: 'Primer lugar' }) : '';
+    const medalClass = rankNum === 1 ? 'gold' : rankNum === 2 ? 'silver' : 'bronze';
+    const tierText = p.rank ? (TIER_LABEL[p.rank.tier] ?? p.rank.tier) + ' ' + (p.rank.division ?? '') : 'Unranked';
+    const lpText = `${p.rank?.lp ?? 0} LP`;
+    // Barrido — si el LP/rango de este jugador cambió desde el último
+    // render, se resalta al insertar la tarjeta (el podio son solo 3
+    // tarjetas, reconstruirlas entero no es el problema de fondo).
+    const prevPodium = podiumSweepFields.get(p.id);
+    const lpChanged = prevPodium && prevPodium.lpText !== lpText;
+    const tierChanged = prevPodium && prevPodium.tierText !== tierText;
+    podiumSweepFields.set(p.id, { lpText, tierText });
+    div.innerHTML = `
+      ${splashHtml}
+      <div class="podium-medal ${medalClass}">${medalIcon}</div>
+      <div class="podium-rank-chip ${medalClass}">#${rankNum}</div>
+      <div class="podium-avatar">${avatarHtml}</div>
+      <div class="podium-name">${esc(p.riot_game_name)}${servidorHtml(p)}</div>
+      <div class="podium-meta">${roleLabel(p.primary_role) ?? 'Sin datos'}</div>
+      <div class="podium-lp ${lpChanged ? 'value-changed' : ''}">${lpText}</div>
+      <div class="podium-tier-row">
+        <img loading="lazy" decoding="async" class="rank-emblem" src="${emblemUrl(p.rank?.tier)}" alt="" onerror="${HIDE_ONERROR}">
+        <div class="podium-tier ${tierChanged ? 'value-changed' : ''}">${tierText}</div>
+      </div>`;
+    podiumEl.appendChild(div);
+    if (entra) contarLp(div.querySelector('.podium-lp'), 150 + (rankNum - 1) * 90);
+  });
+  if (podiumEl.children.length) podioAnimado = true;
+}
+
+function renderFirstWin() {
+  const firstWin = state.firstWin;
+  // Primera Victoria del Día — foto real, campeón, KDA, hechizos, lado
+  // y duración (antes solo mostraba iniciales y nombre). Ahora la
+  // sección siempre se muestra: si todavía nadie ganó hoy, se ve una
+  // versión atenuada en vez de ocultarse por completo.
+  const pvSection = document.getElementById('primera-victoria-section');
+  const p = firstWin?.player_id ? roster.find(r => r.id === firstWin.player_id) : null;
+  if (p) {
+    const pvIconUrl = profileIconUrl(p.icon_id);
+    const pvAvatarHtml = pvIconUrl ? `<img loading="lazy" decoding="async" src="${pvIconUrl}" alt="" onerror="${AVATAR_ONERROR}">` : initials(p.riot_game_name);
+    const pvChampHtml = firstWin.champion
+      ? `<div class="spotlight-champ"><img loading="lazy" decoding="async" src="${champIconUrl(firstWin.champion)}" alt="${esc(firstWin.champion)}" onerror="${HIDE_ONERROR}"></div>` : '';
+    const pvKda = firstWin.kills != null ? `${firstWin.kills}/${firstWin.deaths}/${firstWin.assists} KDA` : null;
+    const pvSpellsHtml = (firstWin.summoner_spells ?? [])
+      .map(sid => { const url = spellIconUrl(sid); return url ? `<img loading="lazy" decoding="async" src="${url}" alt="" onerror="${HIDE_ONERROR}">` : ''; }).join('');
+    const pvLado = firstWin.team === 'blue' ? 'Equipo Azul' : firstWin.team === 'red' ? 'Equipo Rojo' : null;
+    const pvDuracion = formatDuration(firstWin.duration_seconds);
+
+    document.getElementById('primera-victoria').innerHTML = `
+      <div class="spotlight-card">
+        <div class="spotlight-badge">Primera Victoria del Día</div>
+        <div class="spotlight-icon">${pvAvatarHtml}</div>
+        ${pvChampHtml}
+        <div style="min-width:0;">
+          <div style="font-size:17px;font-weight:800;">${esc(p.riot_game_name)}</div>
+          <div class="spotlight-meta">
+            ${firstWin.champion ? `<span>${esc(firstWin.champion)}</span>` : ''}
+            ${pvKda ? `<span>${pvKda}</span>` : ''}
+            ${pvSpellsHtml ? `<span class="spells">${pvSpellsHtml}</span>` : ''}
+            ${pvLado ? `<span>${pvLado}</span>` : ''}
+            ${pvDuracion ? `<span>${pvDuracion}</span>` : ''}
+          </div>
+        </div>
+        <div style="margin-left:auto;font-size:13px;color:var(--gold-soft);font-weight:700;">
+          ${new Date(firstWin.won_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+        </div>
+      </div>`;
+  } else {
+    document.getElementById('primera-victoria').innerHTML = `
+      <div class="spotlight-card pending">
+        <div class="spotlight-badge">Primera Victoria del Día</div>
+        <div class="spotlight-icon">${icono('amanecer', { size: 24 })}</div>
+        <div style="font-size:13px;color:var(--text-faint);font-weight:600;">Nadie ha ganado hoy todavía.</div>
+      </div>`;
+  }
+}
+
+function renderBadges() {
+  const badgeByCategory = new Map(state.weeklyBadges.map(b => [b.category, b]));
+  // Badges últimas 10 + destacados semana
+  const badgesRecientesEl = document.getElementById('badges-recientes');
+  const destacadosEl = document.getElementById('destacados-semana');
+  badgesRecientesEl.innerHTML = '';
+  destacadosEl.innerHTML = '';
+  ['top_asesino', 'sin_rendirse', 'top_observador'].forEach(c => renderBadgeCard(badgesRecientesEl, c, badgeByCategory, nameById));
+  // Destacados: tarjeta solo para los que tienen dueño; el resto en una línea.
+  const sinDueno = [];
+  ['otp_del_torneo', 'escalador', 'horas_en_la_grieta', 'agresivo', 'kda_player', 'champion_pool',
+   'tortuga', 'asistente', 'pentakills', 'duo_dinamico', 'farmeador', 'defensor', 'ladron', 'destructor', 'stop']
+    .forEach(c => { if (!renderBadgeCard(destacadosEl, c, badgeByCategory, nameById, { soloConDueno: true }) && BADGE_META[c]) sinDueno.push(BADGE_META[c].label); });
+  const sinDuenoEl = document.getElementById('sin-duenyo');
+  sinDuenoEl.hidden = !sinDueno.length;
+  sinDuenoEl.textContent = sinDueno.length ? `Sin dueño esta semana: ${sinDueno.join(', ')}.` : '';
+  // Columnas: de 5, 4 o 3, la que deja la última fila más llena (13 → 5+5+3, 12 → 4+4+4).
+  const n = destacadosEl.children.length;
+  const cols = n <= 5 ? Math.max(n, 1) : [5, 4, 3].reduce((mejor, c) => ((n % c || c) / c > (n % mejor || mejor) / mejor ? c : mejor));
+  destacadosEl.style.setProperty('--cols', cols);
+  if (!destacadosEl.children.length) destacadosEl.innerHTML = '<div class="empty" style="grid-column:1/-1;">Nadie ha reclamado un destacado esta semana todavía.</div>';
+
+  // Rey de la Temporada — mismo formato que el sitio viejo: ícono real
+  // de invocador con coronita superpuesta, nombre completo (con tag) y
+  // el detalle de días acumulados en el Top 1.
+  const reySection = document.getElementById('rey-temporada-section');
+  const rey = badgeByCategory.get('rey_temporada');
+  if (rey) {
+    reySection.style.display = '';
+    const reyPlayer = playersById.get(rey.player_id);
+    const reyIconUrl = profileIconUrl(reyPlayer?.icon_id);
+    const reyAvatarHtml = reyIconUrl ? `<img loading="lazy" decoding="async" src="${reyIconUrl}" alt="" onerror="${AVATAR_ONERROR}">` : initials(reyPlayer?.riot_game_name ?? nameById.get(rey.player_id) ?? '?');
+    const reyNombre = reyPlayer
+      ? `${reyPlayer.riot_game_name}${reyPlayer.riot_tag_line ? `#${reyPlayer.riot_tag_line}` : ''}`
+      : (nameById.get(rey.player_id) ?? '?');
+    document.getElementById('rey-temporada').innerHTML = `
+      <div class="spotlight-card">
+        <div class="rey-avatar-wrap">
+          <div class="spotlight-icon">${reyAvatarHtml}</div>
+          <div class="rey-crown-badge">${icono('corona', { size: 13, color: '#FFB547' })}</div>
+        </div>
+        <div style="min-width:0;flex-grow:1;">
+          <div class="rey-label">${icono('corona', { size: 15, color: '#FFB547' })}Rey de la Temporada</div>
+          <div style="font-size:15px;font-weight:800;margin-top:3px;">${esc(reyNombre)}</div>
+          <div style="font-size:13px;color:var(--gold-soft);font-weight:600;margin-top:2px;">${esc(rey.detail)}</div>
+        </div>
+      </div>`;
+  } else {
+    reySection.style.display = 'none';
+  }
+}
+
+function renderHistorySelection() {
+  // Historial Individual — mantiene la selección si el jugador sigue
+  // en el roster, si no elige al primero (mismo criterio que el sitio viejo).
+  // selectPlayer() ya se encarga de llamar a renderRanking().
+  if (roster.length) {
+    const sigueValido = roster.some(p => p.id === selectedPlayerId);
+    selectPlayer(sigueValido ? selectedPlayerId : roster[0].id);
+  } else {
+    selectedPlayerId = null;
+    renderRanking();
+  }
+}
+
+function renderLogros() {
+  const events = state.events;
+  // Historial de Logros
+  const logrosEl = document.getElementById('logros');
+  logrosEl.innerHTML = '';
+  if (!events || events.length === 0) {
+    logrosEl.innerHTML = `<div class="empty">Todavía no hay logros registrados.</div>`;
+  } else {
+    events.forEach(ev => {
+      const [ico, color] = EVENT_META[ev.type] ?? ['campana', '#A7D3CF'];
+      const nombreNuevo = esc(nameById.get(ev.player_id) ?? '?');
+      const nombreAnterior = ev.previous_player_id ? esc(nameById.get(ev.previous_player_id)) : null;
+      let texto = '';
+      if (ev.type === 'badge_semanal' || ev.type === 'badge_reciente') texto = `<b>${nombreNuevo}</b> reclamó ${BADGE_META[ev.category]?.label ?? esc(ev.category)}` + (nombreAnterior ? ` (se lo quitó a <b>${nombreAnterior}</b>)` : '');
+      else if (ev.type === 'record_lp') texto = `<b>${nombreNuevo}</b> alcanzó un nuevo récord de temporada`;
+      else if (ev.type === 'adelantamiento') texto = `<b>${nombreNuevo}</b> superó a <b>${nombreAnterior}</b>`;
+      else if (ev.type === 'rey_temporada') texto = `<b>${nombreNuevo}</b> es el nuevo Rey de la Temporada` + (nombreAnterior ? ` (se lo quitó a <b>${nombreAnterior}</b>)` : '');
+      else if (ev.type === 'primera_victoria_dia') texto = `<b>${nombreNuevo}</b> consiguió la primera victoria del día`;
+      else if (ev.type === 'rivalidad') texto = `<b>${nombreNuevo}</b> se enfrenta a <b>${nombreAnterior ?? '?'}</b> en la misma partida`;
+      else if (ev.type === 'posible_egida') texto = `<b>${nombreNuevo}</b> posible Égida de Valor`;
+      else if (ev.category?.startsWith('perfecta:')) texto = `<b>${nombreNuevo}</b> logró Partida Perfecta`;
+      else if (ev.category?.startsWith('ace:')) texto = `<b>${nombreNuevo}</b> logró Ace Perfecto`;
+      else if (ev.category?.startsWith('terminador:')) texto = `<b>${nombreNuevo}</b> le dio el golpe final al Nexus`;
+      else texto = `<b>${nombreNuevo}</b> — ${esc(ev.category ?? ev.type)}`;
+
+      const item = document.createElement('div');
+      item.className = 'logro-item';
+      const iconoHtml = ico.endsWith('.svg') ? `<img loading="lazy" decoding="async" src="${ico}" alt="" onerror="${HIDE_ONERROR}">` : icono(ico, { size: 18 });
+      item.innerHTML = `
+        <div class="logro-icon" style="--c:${color}">${iconoHtml}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="logro-text">${texto}</div>
+          ${ev.detail ? `<div class="logro-detail">${esc(ev.detail)}</div>` : ''}
+        </div>
+        <div class="logro-time">${timeAgo(ev.occurred_at)}</div>`;
+      logrosEl.appendChild(item);
+    });
+  }
+}
+
+// Recarga las tablas indicadas y redibuja solo las secciones afectadas.
+// Sin argumento = todo (carga inicial).
+async function refresh(keys = Object.keys(loaders)) {
+  const k = new Set(keys);
+  if (k.has('core')) k.add('history');   // jugadores nuevos → también su historial
+  // El historial necesita la lista de jugadores: 'core' va primero.
+  if (k.has('core')) await loaders.core();
+  await Promise.all([...k].filter(key => key !== 'core').map(key => loaders[key]()));
+
+  if (ROSTER_KEYS.some(key => k.has(key))) {
+    buildRoster();
+    renderPodium();
+    renderHistorySelection();   // ranking + historial individual
+  }
+  if (k.has('core') || k.has('firstWin') || k.has('history')) renderFirstWin();
+  if (k.has('core') || k.has('badges')) renderBadges();
+  if (k.has('core') || k.has('events')) renderLogros();
+
+  lastUpdate = Date.now();
+  tickLiveIndicator();
+}
+
+await refresh();
+document.dispatchEvent(new Event('sharktracker:listo')); // esqueletos que sigan sin datos (secciones vacías) se retiran
+
+// ── Cuenta regresiva — fija, no depende de datos de Supabase.
+// Convierte hora "de pared" en Madrid a UTC real (mismo patrón que
+// offsetMadridMinutos() en supabase/functions/sync-matches), así no
+// hay que adivinar a mano el offset CET/CEST.
+function madridWallToUTC(year, month, day, hour = 0, minute = 0) {
+  const approx = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', timeZoneName: 'shortOffset' }).formatToParts(approx);
+  const offsetStr = parts.find(p => p.type === 'timeZoneName')?.value ?? 'GMT+1';
+  const offsetH = parseInt(offsetStr.replace('GMT', '')) || 1;
+  return new Date(Date.UTC(year, month - 1, day, hour - offsetH, minute));
+}
+
+// Fin del split: sin fecha oficial de Riot todavía — placeholder
+// acordado con KyoSumi, actualizar cuando Riot confirme la real.
+
+var countdownSig; // var: refresh() (más arriba) puede llamar a esto antes de esta línea
+function buildCountdowns() {
+  const list = [{ label: 'Fin del Split', target: madridWallToUTC(2027, 1, 1) }];
+  const sig = JSON.stringify(list.map(c => [c.label, c.target.getTime()]));
+  if (sig === countdownSig) return;
+  countdownSig = sig;
+  const grid = document.getElementById('countdown-grid');
+  grid.innerHTML = list.map((c) => `
+    <div class="countdown-card" data-target-ms="${c.target.getTime()}">
+      <div class="countdown-label">${c.label}</div>
+      <div class="countdown-digits">
+        <div class="cd-unit"><span class="cd-value" data-unit="d">--</span><span class="cd-caption">días</span></div>
+        <div class="cd-unit"><span class="cd-value" data-unit="h">--</span><span class="cd-caption">hs</span></div>
+        <div class="cd-unit"><span class="cd-value" data-unit="m">--</span><span class="cd-caption">min</span></div>
+        <div class="cd-unit"><span class="cd-value" data-unit="s">--</span><span class="cd-caption">seg</span></div>
+      </div>
+    </div>`).join('');
+  grid.style.gridTemplateColumns = grid.children.length === 1 ? '1fr' : '';
+  tickCountdowns();
+}
+
+function tickCountdowns() {
+  document.querySelectorAll('.countdown-card[data-target-ms]').forEach((card) => {
+    const targetMs = Number(card.dataset.targetMs);
+    const diff = Math.max(0, targetMs - Date.now());
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor(diff / 3600000) % 24;
+    const mins = Math.floor(diff / 60000) % 60;
+    const secs = Math.floor(diff / 1000) % 60;
+    card.querySelector('[data-unit="d"]').textContent = days;
+    card.querySelector('[data-unit="h"]').textContent = String(hours).padStart(2, '0');
+    card.querySelector('[data-unit="m"]').textContent = String(mins).padStart(2, '0');
+    card.querySelector('[data-unit="s"]').textContent = String(secs).padStart(2, '0');
+    card.classList.toggle('finished', diff === 0);
+  });
+}
+
+buildCountdowns();
+setInterval(tickCountdowns, 1000);
+setInterval(tickLiveIndicator, 1000);
+
+// ── Realtime — Supabase avisa al instante cuando cambia algo en
+// estas tablas.
+
+// Partida del mes (la mejor de SoloQ del grupo en el mes, Fase 5).
+const partidaMes = renderMatchOfMonth(document.getElementById('partida-mes'), { supabase });
+let pmTimer = null;
+
+// Qué recargar según la tabla que avisó. Los avisos que llegan muy
+// seguidos se juntan en una sola recarga (p. ej. varios rangos de la
+// misma corrida), y nunca corren dos recargas a la vez.
+const TABLE_KEYS = {
+  players: ['core'],
+  rank_snapshots: ['rank'],
+  live_status: ['live'],
+  weekly_badges: ['badges'],
+  // La primera victoria del día se guarda junto con su evento y sus partidas.
+  events: ['events', 'firstWin'],
+  // matches/match_participants: Historial Individual y racha 🔥/❄️.
+  matches: ['history', 'firstWin'],
+  match_participants: ['history', 'firstWin'],
+};
+const pendingKeys = new Set();
+let refreshTimer = null;
+let refreshChain = Promise.resolve();
+function scheduleRefresh(table) {
+  (TABLE_KEYS[table] ?? []).forEach(k => pendingKeys.add(k));
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    const keys = [...pendingKeys];
+    pendingKeys.clear();
+    refreshChain = refreshChain.then(() => refresh(keys)).catch(e => console.error('Error al actualizar la portada', e));
+  }, 600);
+}
+
+const liveChannel = supabase.channel('sharktracker-live');
+Object.keys(TABLE_KEYS).forEach(table =>
+  liveChannel.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRefresh(table)));
+liveChannel
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'best_matches' }, () => { clearTimeout(pmTimer); pmTimer = setTimeout(partidaMes.reload, 800); })
+  .subscribe();
 </script>
 </body>
 </html>
